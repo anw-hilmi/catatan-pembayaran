@@ -1,0 +1,196 @@
+import { useState, useMemo } from "react";
+import { FaRotateLeft, FaTrashCan } from "react-icons/fa6";
+import { formatRupiah, formatTanggalIndo } from "../../utils/formatters";
+import PageHeader from "../PageHeader";
+import FilterBar from "../FilterBar";
+import Tabel, { Td } from "../Tabel";
+
+export default function HistoryPage({
+  deletedTransactions = [],
+  onRestoreTransaction,
+  onPermanentDeleteTransaction,
+  onRestoreAll,
+  onEmptyHistory,
+}) {
+  const [unitFilter, setUnitFilter] = useState("ALL");
+  const [search, setSearch] = useState("");
+
+  const filteredDeleted = useMemo(() => {
+    const q = search.toLowerCase();
+    return [...deletedTransactions].reverse().filter((t) => {
+      const matchUnit = unitFilter === "ALL" || t.unit === unitFilter;
+      const matchQuery =
+        (t.studentName || "").toLowerCase().includes(q) ||
+        (t.studentClass || "").toLowerCase().includes(q) ||
+        (t.payerName || "").toLowerCase().includes(q) ||
+        (t.category || "").toLowerCase().includes(q) ||
+        (t.note || "").toLowerCase().includes(q);
+      return matchUnit && matchQuery;
+    });
+  }, [deletedTransactions, unitFilter, search]);
+
+  const hasItems = deletedTransactions.length > 0;
+
+  return (
+    <section className="space-y-6">
+      <PageHeader
+        title="Riwayat Transaksi Terhapus"
+        subtitle="Pulihkan transaksi yang terhapus ke laporan utama atau hapus secara permanen."
+        secondaryAction={
+          hasItems
+            ? {
+                label: "Pulihkan Semua",
+                icon: FaRotateLeft,
+                onClick: onRestoreAll,
+              }
+            : null
+        }
+        actionLabel={hasItems ? "Hapus Semua Permanen" : null}
+        actionIcon={FaTrashCan}
+        onAction={onEmptyHistory}
+        actionVariant="danger"
+      />
+
+      <FilterBar
+        selects={[
+          {
+            label: "Unit Sekolah",
+            value: unitFilter,
+            onChange: setUnitFilter,
+            options: [
+              { value: "ALL", label: "Semua Unit (MI & TK)" },
+              { value: "MI", label: "Unit MI Saja" },
+              { value: "TK", label: "Unit TK Saja" },
+            ],
+          },
+        ]}
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Cari transaksi terhapus..."
+      />
+
+      <Tabel
+        headers={[
+          "Tanggal",
+          "Unit",
+          "Siswa",
+          "Kelas",
+          "Pembayar",
+          "Kategori",
+          "Keterangan",
+          "Nominal",
+          "Aksi",
+        ]}
+        data={filteredDeleted}
+        emptyMessage="Tidak ada transaksi di riwayat terhapus."
+        mobileCard={(trx) => {
+          const isMI = trx.unit === "MI";
+          return {
+            topLeft: { label: "Siswa", value: trx.studentName || "-" },
+            topRight: {
+              label: "Unit",
+              value: (
+                <span
+                  className={`px-2.5 py-0.5 rounded-md text-xs font-bold ${
+                    isMI ? "bg-mi-soft text-mi-ink" : "bg-tk-soft text-tk-ink"
+                  }`}
+                >
+                  {trx.unit}
+                </span>
+              ),
+            },
+            bottomLeft: {
+              label: trx.category,
+              value: formatRupiah(trx.amount),
+              valueClass: "text-ink-primary",
+            },
+            details: [
+              { label: "Tanggal", value: formatTanggalIndo(trx.date) },
+              { label: "Kelas", value: trx.studentClass || "-" },
+              { label: "Nama Pembayar", value: trx.payerName || "-" },
+              { label: "Keterangan", value: trx.note || "-" },
+              {
+                label: "Aksi",
+                value: (
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onRestoreTransaction(trx)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-brand-soft hover:bg-brand text-brand-ink hover:text-surface text-xs font-semibold transition"
+                    >
+                      <FaRotateLeft />
+                      <span>Pulihkan</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onPermanentDeleteTransaction(trx)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-danger-soft hover:bg-danger text-danger-ink hover:text-surface text-xs font-semibold transition"
+                    >
+                      <FaTrashCan />
+                      <span>Permanen</span>
+                    </button>
+                  </div>
+                ),
+              },
+            ],
+          };
+        }}
+        renderRow={(trx) => {
+          const isMI = trx.unit === "MI";
+          return (
+            <tr key={trx.id} className="hover:bg-surface-subtle/70 transition">
+              <Td className="text-xs text-ink-secondary">
+                {formatTanggalIndo(trx.date)}
+              </Td>
+              <Td>
+                <span
+                  className={`px-2.5 py-0.5 rounded-md text-xs font-bold ${
+                    isMI ? "bg-mi-soft text-mi-ink" : "bg-tk-soft text-tk-ink"
+                  }`}
+                >
+                  {trx.unit}
+                </span>
+              </Td>
+              <Td className="font-bold text-ink-primary">
+                {trx.studentName || "-"}
+              </Td>
+              <Td className="font-medium text-ink-secondary">
+                {trx.studentClass || "-"}
+              </Td>
+              <Td className="text-ink-secondary">{trx.payerName || "-"}</Td>
+              <Td className="font-semibold text-ink-primary">{trx.category}</Td>
+              <Td className="text-xs text-ink-muted truncate max-w-[200px]">
+                {trx.note || "-"}
+              </Td>
+              <Td className="font-extrabold text-ink-primary">
+                {formatRupiah(trx.amount)}
+              </Td>
+              <Td className="text-right">
+                <div className="inline-flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onRestoreTransaction(trx)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-soft hover:bg-brand text-brand-ink hover:text-surface text-xs font-semibold transition"
+                    title="Pulihkan Transaksi"
+                  >
+                    <FaRotateLeft />
+                    <span>Pulihkan</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onPermanentDeleteTransaction(trx)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-danger-soft hover:bg-danger text-danger-ink hover:text-surface text-xs font-semibold transition"
+                    title="Hapus Permanen"
+                  >
+                    <FaTrashCan />
+                    <span>Hapus</span>
+                  </button>
+                </div>
+              </Td>
+            </tr>
+          );
+        }}
+      />
+    </section>
+  );
+}

@@ -1,0 +1,74 @@
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Poppins", sans-serif;
+
+  /* Surface & Canvas */
+  --color-canvas: #f6f8f7;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f1f5f3;
+  --color-surface-hover: #eaf0ed;
+  --color-overlay: rgba(15, 23, 20, 0.55);
+
+  /* Borders */
+  --color-line: #dce4e0;
+  --color-line-subtle: #ebf0ed;
+
+  /* Typography Ink */
+  --color-ink-primary: #0f1f18;
+  --color-ink-secondary: #475951;
+  --color-ink-muted: #7c8f86;
+
+  /* Primary Brand */
+  --color-brand: #0a6e3f;
+  --color-brand-hover: #085732;
+  --color-brand-soft: #e8f5ee;
+  --color-brand-border: #b6dfc9;
+  --color-brand-ink: #074d2c;
+
+  /* Dark Action */
+  --color-dark: #182620;
+  --color-dark-hover: #0f1915;
+
+  /* Unit MI */
+  --color-mi: #0a6e3f;
+  --color-mi-soft: #e8f5ee;
+  --color-mi-border: #b6dfc9;
+  --color-mi-ink: #074d2c;
+
+  /* Unit TK */
+  --color-tk: #0284c7;
+  --color-tk-soft: #e0f2fe;
+  --color-tk-border: #bae6fd;
+  --color-tk-ink: #0369a1;
+
+  /* Status */
+  --color-success: #10b981;
+  --color-success-soft: #ecfdf5;
+  --color-success-ink: #047857;
+
+  --color-warning: #d97706;
+  --color-warning-soft: #fef3c7;
+  --color-warning-ink: #b45309;
+
+  --color-danger: #e11d48;
+  --color-danger-hover: #be123c;
+  --color-danger-soft: #ffe4e6;
+  --color-danger-border: #fecdd3;
+  --color-danger-ink: #be123c;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button:not(:disabled),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+}

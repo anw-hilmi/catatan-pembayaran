@@ -1,0 +1,244 @@
+import { useState } from "react";
+import { FaXmark, FaFloppyDisk } from "react-icons/fa6";
+import { UNIT_CATEGORIES } from "../../constants/schoolConfig";
+
+function EditTransactionForm({ transaction, onClose, onSave, showToast }) {
+  const validUnit = transaction.unit === "TK" ? "TK" : "MI";
+  const initialCats = UNIT_CATEGORIES[validUnit];
+
+  const [unit, setUnit] = useState(validUnit);
+  const [category, setCategory] = useState(
+    initialCats.includes(transaction.category)
+      ? transaction.category
+      : initialCats[0],
+  );
+  const [studentName, setStudentName] = useState(transaction.studentName || "");
+  const [studentClass, setStudentClass] = useState(
+    transaction.studentClass || "",
+  );
+  const [payerName, setPayerName] = useState(transaction.payerName || "");
+  const [amount, setAmount] = useState(String(transaction.amount || ""));
+  const [date, setDate] = useState(
+    transaction.date || new Date().toISOString().split("T")[0],
+  );
+  const [note, setNote] = useState(transaction.note || "");
+
+  const handleUnitChange = (newUnit) => {
+    setUnit(newUnit);
+    setCategory(UNIT_CATEGORIES[newUnit][0]);
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!studentName.trim()) {
+      showToast("Nama siswa wajib diisi!", "error");
+      return;
+    }
+    if (!studentClass.trim()) {
+      showToast("Kelas wajib diisi!", "error");
+      return;
+    }
+    if (!payerName.trim()) {
+      showToast("Nama pembayar wajib diisi!", "error");
+      return;
+    }
+    if (!amount || Number(amount) < 1000) {
+      showToast("Nominal pembayaran minimal Rp 1.000", "error");
+      return;
+    }
+
+    onSave({
+      ...transaction,
+      unit,
+      category,
+      studentName: studentName.trim(),
+      studentClass: studentClass.trim(),
+      payerName: payerName.trim(),
+      amount: Number(amount),
+      date,
+      note: note.trim() || category,
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay backdrop-blur-xs p-4">
+      <div className="bg-surface rounded-2xl max-w-lg w-full p-6 shadow-xl border border-line max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between pb-4 border-b border-line-subtle">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-brand block">
+              {transaction.receiptNo}
+            </span>
+            <h3 className="font-bold text-lg text-ink-primary">
+              Edit Transaksi Pembayaran
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-8 h-8 rounded-lg text-ink-muted hover:bg-surface-subtle hover:text-ink-primary flex items-center justify-center transition"
+            aria-label="Tutup Modal"
+          >
+            <FaXmark />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-1.5">
+                Unit Sekolah
+              </label>
+              <select
+                value={unit}
+                onChange={(e) => handleUnitChange(e.target.value)}
+                className="w-full rounded-xl border border-line px-3.5 py-2.5 text-sm font-medium text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand"
+              >
+                <option value="MI">Unit MI</option>
+                <option value="TK">Unit TK</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-1.5">
+                Jenis Pembayaran
+              </label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full rounded-xl border border-line px-3.5 py-2.5 text-sm font-medium text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand"
+              >
+                {UNIT_CATEGORIES[unit].map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-1.5">
+                Nama Siswa
+              </label>
+              <input
+                type="text"
+                required
+                value={studentName}
+                onChange={(e) => setStudentName(e.target.value)}
+                className="w-full rounded-xl border border-line px-3.5 py-2.5 text-sm text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-1.5">
+                Kelas
+              </label>
+              <input
+                type="text"
+                required
+                value={studentClass}
+                onChange={(e) => setStudentClass(e.target.value)}
+                placeholder="Contoh: 1A / TK B"
+                className="w-full rounded-xl border border-line px-3.5 py-2.5 text-sm text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-1.5">
+                Nama Pembayar
+              </label>
+              <input
+                type="text"
+                required
+                value={payerName}
+                onChange={(e) => setPayerName(e.target.value)}
+                className="w-full rounded-xl border border-line px-3.5 py-2.5 text-sm text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-1.5">
+                Nominal (Rp)
+              </label>
+              <input
+                type="number"
+                min="1000"
+                required
+                value={amount}
+                onWheel={(e) => e.target.blur()}
+                onChange={(e) => setAmount(e.target.value)}
+                className="w-full rounded-xl border border-line px-3.5 py-2.5 text-sm font-bold text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-1.5">
+                Tanggal Transaksi
+              </label>
+              <input
+                type="date"
+                required
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="w-full rounded-xl border border-line px-3.5 py-2.5 text-sm text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-1.5">
+                Keterangan / Bulan
+              </label>
+              <input
+                type="text"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                className="w-full rounded-xl border border-line px-3.5 py-2.5 text-sm text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand"
+              />
+            </div>
+          </div>
+
+          <div className="pt-3 flex items-center justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2.5 rounded-xl bg-surface-subtle hover:bg-surface-hover text-ink-primary text-sm font-semibold transition"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-surface text-sm font-bold shadow-xs transition active:scale-95"
+            >
+              <FaFloppyDisk />
+              <span>Simpan Perubahan</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export default function EditTransactionModal({
+  transaction,
+  onClose,
+  onSave,
+  showToast,
+}) {
+  if (!transaction) return null;
+
+  return (
+    <EditTransactionForm
+      key={transaction.id}
+      transaction={transaction}
+      onClose={onClose}
+      onSave={onSave}
+      showToast={showToast}
+    />
+  );
+}

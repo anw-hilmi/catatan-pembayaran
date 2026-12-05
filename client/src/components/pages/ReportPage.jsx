@@ -1,0 +1,254 @@
+import { useState, useMemo } from "react";
+import { FaFileCsv, FaPenToSquare, FaTrashCan } from "react-icons/fa6";
+import { UNIT_CATEGORIES } from "../../constants/schoolConfig";
+import { formatRupiah, formatTanggalIndo } from "../../utils/formatters";
+import PageHeader from "../PageHeader";
+import FilterBar from "../FilterBar";
+import Tabel, { Td } from "../Tabel";
+
+export default function ReportPage({
+  transactions = [],
+  onEditTransaction,
+  onDeleteTransaction,
+  showToast,
+}) {
+  const [unitFilter, setUnitFilter] = useState("ALL");
+  const [categoryFilter, setCategoryFilter] = useState("ALL");
+  const [search, setSearch] = useState("");
+
+  const handleUnitChange = (val) => {
+    setUnitFilter(val);
+    setCategoryFilter("ALL");
+  };
+
+  const availableCategories = useMemo(() => {
+    if (unitFilter === "MI") return UNIT_CATEGORIES.MI;
+    if (unitFilter === "TK") return UNIT_CATEGORIES.TK;
+    return [...UNIT_CATEGORIES.MI, ...UNIT_CATEGORIES.TK];
+  }, [unitFilter]);
+
+  const filteredTransactions = useMemo(() => {
+    const q = search.toLowerCase();
+    return [...transactions].reverse().filter((t) => {
+      const studentName = t.studentName || "";
+      const studentClass = t.studentClass || "";
+      const payerName = t.payerName || "";
+      const category = t.category || "";
+      const note = t.note || "";
+
+      const matchUnit = unitFilter === "ALL" || t.unit === unitFilter;
+      const matchCat =
+        categoryFilter === "ALL" || t.category === categoryFilter;
+      const matchQuery =
+        studentName.toLowerCase().includes(q) ||
+        studentClass.toLowerCase().includes(q) ||
+        payerName.toLowerCase().includes(q) ||
+        category.toLowerCase().includes(q) ||
+        note.toLowerCase().includes(q);
+
+      return matchUnit && matchCat && matchQuery;
+    });
+  }, [transactions, unitFilter, categoryFilter, search]);
+
+  const handleExportCSV = () => {
+    if (filteredTransactions.length === 0) {
+      showToast("Tidak ada data untuk diunduh.", "error");
+      return;
+    }
+
+    const headers = [
+      "Tanggal",
+      "Unit",
+      "Nama Siswa",
+      "Kelas",
+      "Nama Pembayar",
+      "Kategori",
+      "Nominal",
+      "Keterangan",
+    ];
+    const rows = filteredTransactions.map((t) =>
+      [
+        t.date,
+        t.unit,
+        `"${t.studentName || "-"}"`,
+        `"${t.studentClass || "-"}"`,
+        `"${t.payerName || "-"}"`,
+        `"${t.category}"`,
+        t.amount,
+        `"${t.note || ""}"`,
+      ].join(","),
+    );
+
+    const csvContent =
+      "data:text/csv;charset=utf-8," + [headers.join(","), ...rows].join("\n");
+    const link = document.createElement("a");
+    link.setAttribute("href", encodeURI(csvContent));
+    link.setAttribute(
+      "download",
+      `Laporan_Keuangan_MI_TK_${new Date().toISOString().split("T")[0]}.csv`,
+    );
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    showToast("File CSV laporan berhasil diunduh!");
+  };
+
+  return (
+    <section className="space-y-6">
+      <PageHeader
+        title="Riwayat & Laporan Keuangan"
+        subtitle="Filter transaksi berdasarkan unit, kategori pembayaran, atau unduh laporan CSV."
+        actionLabel="Unduh Laporan (CSV)"
+        actionIcon={FaFileCsv}
+        onAction={handleExportCSV}
+        actionVariant="dark"
+      />
+
+      <FilterBar
+        selects={[
+          {
+            label: "Unit Sekolah",
+            value: unitFilter,
+            onChange: handleUnitChange,
+            options: [
+              { value: "ALL", label: "Semua Unit (MI & TK)" },
+              { value: "MI", label: "Unit MI Saja" },
+              { value: "TK", label: "Unit TK Saja" },
+            ],
+          },
+          {
+            label: "Kategori Pembayaran",
+            value: categoryFilter,
+            onChange: setCategoryFilter,
+            options: [
+              { value: "ALL", label: "Semua Kategori" },
+              ...availableCategories.map((cat) => ({ value: cat, label: cat })),
+            ],
+          },
+        ]}
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Cari nama siswa, kelas, pembayar, atau keterangan..."
+      />
+
+      <Tabel
+        headers={[
+          "Tanggal",
+          "Unit",
+          "Siswa",
+          "Kelas",
+          "Pembayar",
+          "Kategori",
+          "Keterangan",
+          "Nominal",
+          "Aksi",
+        ]}
+        data={filteredTransactions}
+        emptyMessage="Tidak ada transaksi yang sesuai dengan filter."
+        mobileCard={(trx) => {
+          const isMI = trx.unit === "MI";
+          return {
+            topLeft: { label: "Siswa", value: trx.studentName || "-" },
+            topRight: {
+              label: "Unit",
+              value: (
+                <span
+                  className={`px-2.5 py-0.5 rounded-md text-xs font-bold ${
+                    isMI ? "bg-mi-soft text-mi-ink" : "bg-tk-soft text-tk-ink"
+                  }`}
+                >
+                  {trx.unit}
+                </span>
+              ),
+            },
+            bottomLeft: {
+              label: trx.category,
+              value: formatRupiah(trx.amount),
+              valueClass: "text-brand-ink",
+            },
+            details: [
+              { label: "Tanggal", value: formatTanggalIndo(trx.date) },
+              { label: "Kelas", value: trx.studentClass || "-" },
+              { label: "Nama Pembayar", value: trx.payerName || "-" },
+              { label: "Keterangan", value: trx.note || "-" },
+              {
+                label: "Aksi",
+                value: (
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onEditTransaction?.(trx)}
+                      className="p-2 rounded-lg bg-surface-subtle hover:bg-warning-soft text-ink-primary hover:text-warning-ink text-xs transition"
+                    >
+                      <FaPenToSquare />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteTransaction(trx)}
+                      className="p-2 rounded-lg text-ink-muted hover:bg-danger-soft hover:text-danger-ink text-xs transition"
+                    >
+                      <FaTrashCan />
+                    </button>
+                  </div>
+                ),
+              },
+            ],
+          };
+        }}
+        renderRow={(trx) => {
+          const isMI = trx.unit === "MI";
+          return (
+            <tr key={trx.id} className="hover:bg-surface-subtle/70 transition">
+              <Td className="text-xs text-ink-secondary">
+                {formatTanggalIndo(trx.date)}
+              </Td>
+              <Td>
+                <span
+                  className={`px-2.5 py-0.5 rounded-md text-xs font-bold ${
+                    isMI ? "bg-mi-soft text-mi-ink" : "bg-tk-soft text-tk-ink"
+                  }`}
+                >
+                  {trx.unit}
+                </span>
+              </Td>
+              <Td className="font-bold text-ink-primary">
+                {trx.studentName || "-"}
+              </Td>
+              <Td className="font-medium text-ink-secondary">
+                {trx.studentClass || "-"}
+              </Td>
+              <Td className="text-ink-secondary">{trx.payerName || "-"}</Td>
+              <Td className="font-semibold text-ink-primary">{trx.category}</Td>
+              <Td className="text-xs text-ink-muted truncate max-w-[200px]">
+                {trx.note || "-"}
+              </Td>
+              <Td className="font-extrabold text-ink-primary">
+                {formatRupiah(trx.amount)}
+              </Td>
+              <Td className="text-right">
+                <div className="inline-flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onEditTransaction?.(trx)}
+                    className="p-2 rounded-lg bg-surface-subtle hover:bg-warning-soft text-ink-primary hover:text-warning-ink text-xs transition"
+                    title="Edit Transaksi"
+                  >
+                    <FaPenToSquare />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDeleteTransaction(trx)}
+                    className="p-2 rounded-lg text-ink-muted hover:bg-danger-soft hover:text-danger-ink text-xs transition"
+                    title="Hapus Transaksi"
+                  >
+                    <FaTrashCan />
+                  </button>
+                </div>
+              </Td>
+            </tr>
+          );
+        }}
+      />
+    </section>
+  );
+}
