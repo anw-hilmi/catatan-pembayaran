@@ -445,7 +445,7 @@ export default function App() {
           />
         )}
 
-        {activeTab === "akun" && (
+        {activeTab === "akun" && currentUser.role === "admin" && (
           <ManageAccountsPage
             accounts={accounts}
             onOpenAdd={() => setAccountModal({ isOpen: true, account: null })}

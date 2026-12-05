@@ -116,17 +116,6 @@ export default function LoginPage({
             <span>Masuk</span>
           </button>
         </form>
-
-        <div className="p-3 rounded-xl bg-surface-subtle border border-line text-center text-xs text-ink-secondary space-y-0.5">
-          <p>
-            Admin: <strong className="text-ink-primary">admin</strong> /{" "}
-            <strong className="text-ink-primary">123</strong>
-          </p>
-          <p>
-            Guru: <strong className="text-ink-primary">guru</strong> /{" "}
-            <strong className="text-ink-primary">123</strong>
-          </p>
-        </div>
       </div>
     </div>
   );

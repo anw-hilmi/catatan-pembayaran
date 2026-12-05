@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { FaFileCsv, FaPenToSquare, FaTrashCan } from "react-icons/fa6";
-import { UNIT_CATEGORIES } from "../../constants/schoolConfig";
+import { UNIT_CATEGORIES, ACADEMIC_YEARS } from "../../constants/schoolConfig";
 import { formatRupiah, formatTanggalIndo } from "../../utils/formatters";
 import PageHeader from "../PageHeader";
 import FilterBar from "../FilterBar";
@@ -12,6 +12,7 @@ export default function ReportPage({
   onDeleteTransaction,
   showToast,
 }) {
+  const [yearFilter, setYearFilter] = useState("ALL");
   const [unitFilter, setUnitFilter] = useState("ALL");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [search, setSearch] = useState("");
@@ -36,6 +37,7 @@ export default function ReportPage({
       const category = t.category || "";
       const note = t.note || "";
 
+      const matchYear = yearFilter === "ALL" || t.academicYear === yearFilter;
       const matchUnit = unitFilter === "ALL" || t.unit === unitFilter;
       const matchCat =
         categoryFilter === "ALL" || t.category === categoryFilter;
@@ -46,9 +48,9 @@ export default function ReportPage({
         category.toLowerCase().includes(q) ||
         note.toLowerCase().includes(q);
 
-      return matchUnit && matchCat && matchQuery;
+      return matchYear && matchUnit && matchCat && matchQuery;
     });
-  }, [transactions, unitFilter, categoryFilter, search]);
+  }, [transactions, yearFilter, unitFilter, categoryFilter, search]);
 
   const handleExportCSV = () => {
     if (filteredTransactions.length === 0) {
@@ -58,6 +60,7 @@ export default function ReportPage({
 
     const headers = [
       "Tanggal",
+      "Tahun Ajaran",
       "Unit",
       "Nama Siswa",
       "Kelas",
@@ -69,6 +72,7 @@ export default function ReportPage({
     const rows = filteredTransactions.map((t) =>
       [
         t.date,
+        `"${t.academicYear || "-"}"`,
         t.unit,
         `"${t.studentName || "-"}"`,
         `"${t.studentClass || "-"}"`,
@@ -97,7 +101,7 @@ export default function ReportPage({
     <section className="space-y-6">
       <PageHeader
         title="Riwayat & Laporan Keuangan"
-        subtitle="Filter transaksi berdasarkan unit, kategori pembayaran, atau unduh laporan CSV."
+        subtitle="Filter transaksi berdasarkan tahun ajaran, unit, kategori, atau unduh laporan CSV."
         actionLabel="Unduh Laporan (CSV)"
         actionIcon={FaFileCsv}
         onAction={handleExportCSV}
@@ -106,6 +110,15 @@ export default function ReportPage({
 
       <FilterBar
         selects={[
+          {
+            label: "Tahun Ajaran",
+            value: yearFilter,
+            onChange: setYearFilter,
+            options: [
+              { value: "ALL", label: "Semua Tahun Ajaran" },
+              ...ACADEMIC_YEARS.map((yr) => ({ value: yr, label: yr })),
+            ],
+          },
           {
             label: "Unit Sekolah",
             value: unitFilter,
@@ -134,6 +147,7 @@ export default function ReportPage({
       <Tabel
         headers={[
           "Tanggal",
+          "Tahun Ajaran",
           "Unit",
           "Siswa",
           "Kelas",
@@ -162,12 +176,13 @@ export default function ReportPage({
               ),
             },
             bottomLeft: {
-              label: trx.category,
+              label: `${trx.category} • ${trx.academicYear || "-"}`,
               value: formatRupiah(trx.amount),
               valueClass: "text-brand-ink",
             },
             details: [
               { label: "Tanggal", value: formatTanggalIndo(trx.date) },
+              { label: "Tahun Ajaran", value: trx.academicYear || "-" },
               { label: "Kelas", value: trx.studentClass || "-" },
               { label: "Nama Pembayar", value: trx.payerName || "-" },
               { label: "Keterangan", value: trx.note || "-" },
@@ -201,6 +216,9 @@ export default function ReportPage({
             <tr key={trx.id} className="hover:bg-surface-subtle/70 transition">
               <Td className="text-xs text-ink-secondary">
                 {formatTanggalIndo(trx.date)}
+              </Td>
+              <Td className="text-xs font-semibold text-ink-secondary">
+                {trx.academicYear || "-"}
               </Td>
               <Td>
                 <span

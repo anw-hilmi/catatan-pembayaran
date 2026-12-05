@@ -17,6 +17,7 @@ export default function Sidebar({
   setIsOpen,
   deletedCount = 0,
   onLogout,
+  currentUser,
 }) {
   const navItems = [
     { id: "dashboard", label: "Dashboard Keuangan", icon: FaChartPie },
@@ -35,6 +36,10 @@ export default function Sidebar({
     setActiveTab(id);
     setIsOpen(false);
   };
+
+  const visibleMenus = navItems.filter(
+    (item) => item.id !== "akun" || currentUser?.role === "admin",
+  );
 
   return (
     <>
@@ -100,7 +105,7 @@ export default function Sidebar({
           </div>
 
           <nav className="p-4 space-y-1.5 mt-1">
-            {navItems.map((item) => {
+            {visibleMenus.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
               return (

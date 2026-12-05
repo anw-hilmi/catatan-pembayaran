@@ -71,13 +71,29 @@ function AccountFormBody({ account, accounts, onClose, onSave, showToast }) {
 
         <form onSubmit={handleSubmit} className="space-y-4 mt-4">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-2">
               Peran Akun
             </label>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {[
-                { value: "admin", label: "Admin" },
-                { value: "guru", label: "Guru" },
+                {
+                  value: "admin",
+                  label: "Admin",
+                  activeClass:
+                    "border-brand bg-brand-soft text-brand-ink ring-1 ring-brand",
+                },
+                {
+                  value: "bendahara",
+                  label: "Bendahara",
+                  activeClass:
+                    "border-warning bg-warning-soft text-warning-ink ring-1 ring-warning",
+                },
+                {
+                  value: "guru",
+                  label: "Guru",
+                  activeClass:
+                    "border-tk bg-tk-soft text-tk-ink ring-1 ring-tk",
+                },
               ].map((item) => {
                 const active = role === item.value;
                 return (
@@ -85,15 +101,22 @@ function AccountFormBody({ account, accounts, onClose, onSave, showToast }) {
                     key={item.value}
                     type="button"
                     onClick={() => setRole(item.value)}
-                    className={`py-2.5 px-3 rounded-xl border text-center text-sm font-bold transition ${
+                    className={`p-3 rounded-xl border text-left transition-all active:scale-95 ${
                       active
-                        ? item.value === "admin"
-                          ? "border-brand bg-brand-soft text-brand-ink"
-                          : "border-tk bg-tk-soft text-tk-ink"
-                        : "border-line text-ink-secondary hover:bg-surface-subtle"
+                        ? `${item.activeClass} shadow-2xs`
+                        : "border-line bg-surface text-ink-secondary hover:bg-surface-subtle hover:border-line-subtle"
                     }`}
                   >
-                    {item.label}
+                    <span className="block text-sm font-extrabold leading-tight">
+                      {item.label}
+                    </span>
+                    <span
+                      className={`block text-[11px] mt-1 font-medium ${
+                        active ? "opacity-90" : "text-ink-muted"
+                      }`}
+                    >
+                      {item.desc}
+                    </span>
                   </button>
                 );
               })}

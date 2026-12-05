@@ -11,7 +11,7 @@ import {
   FaEye,
   FaEyeSlash,
 } from "react-icons/fa6";
-import { UNIT_CATEGORIES } from "../../constants/schoolConfig";
+import { UNIT_CATEGORIES, ACADEMIC_YEARS } from "../../constants/schoolConfig";
 import { formatRupiah, formatTanggalIndo } from "../../utils/formatters";
 import PageHeader from "../PageHeader";
 import { StatCard } from "../SummaryCards";
@@ -176,10 +176,16 @@ export default function GuruPage({
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [search, setSearch] = useState("");
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
+  const [yearFilter, setYearFilter] = useState("ALL");
 
   const miTransactions = useMemo(
-    () => transactions.filter((t) => t.unit === "MI"),
-    [transactions],
+    () =>
+      transactions.filter(
+        (t) =>
+          t.unit === "MI" &&
+          (yearFilter === "ALL" || t.academicYear === yearFilter),
+      ),
+    [transactions, yearFilter],
   );
 
   const stats = useMemo(() => {
@@ -280,6 +286,15 @@ export default function GuruPage({
         <FilterBar
           selects={[
             {
+              label: "Tahun Ajaran",
+              value: yearFilter,
+              onChange: setYearFilter,
+              options: [
+                { value: "ALL", label: "Semua Tahun Ajaran" },
+                ...ACADEMIC_YEARS.map((yr) => ({ value: yr, label: yr })),
+              ],
+            },
+            {
               label: "Kategori Pembayaran",
               value: categoryFilter,
               onChange: setCategoryFilter,
@@ -300,6 +315,7 @@ export default function GuruPage({
         <Tabel
           headers={[
             "Tanggal",
+            "Tahun Ajaran",
             "Siswa",
             "Kelas",
             "Pembayar",
@@ -335,6 +351,9 @@ export default function GuruPage({
             <tr key={trx.id} className="hover:bg-surface-subtle/70 transition">
               <Td className="text-xs text-ink-secondary">
                 {formatTanggalIndo(trx.date)}
+              </Td>
+              <Td className="text-xs font-semibold text-ink-secondary">
+                {trx.academicYear || "-"}
               </Td>
               <Td className="font-bold text-ink-primary">
                 {trx.studentName || "-"}

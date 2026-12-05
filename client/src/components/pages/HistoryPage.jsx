@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { FaRotateLeft, FaTrashCan } from "react-icons/fa6";
+import { ACADEMIC_YEARS } from "../../constants/schoolConfig";
 import { formatRupiah, formatTanggalIndo } from "../../utils/formatters";
 import PageHeader from "../PageHeader";
 import FilterBar from "../FilterBar";
@@ -12,12 +13,14 @@ export default function HistoryPage({
   onRestoreAll,
   onEmptyHistory,
 }) {
+  const [yearFilter, setYearFilter] = useState("ALL");
   const [unitFilter, setUnitFilter] = useState("ALL");
   const [search, setSearch] = useState("");
 
   const filteredDeleted = useMemo(() => {
     const q = search.toLowerCase();
     return [...deletedTransactions].reverse().filter((t) => {
+      const matchYear = yearFilter === "ALL" || t.academicYear === yearFilter;
       const matchUnit = unitFilter === "ALL" || t.unit === unitFilter;
       const matchQuery =
         (t.studentName || "").toLowerCase().includes(q) ||
@@ -25,9 +28,9 @@ export default function HistoryPage({
         (t.payerName || "").toLowerCase().includes(q) ||
         (t.category || "").toLowerCase().includes(q) ||
         (t.note || "").toLowerCase().includes(q);
-      return matchUnit && matchQuery;
+      return matchYear && matchUnit && matchQuery;
     });
-  }, [deletedTransactions, unitFilter, search]);
+  }, [deletedTransactions, yearFilter, unitFilter, search]);
 
   const hasItems = deletedTransactions.length > 0;
 
@@ -54,6 +57,15 @@ export default function HistoryPage({
       <FilterBar
         selects={[
           {
+            label: "Tahun Ajaran",
+            value: yearFilter,
+            onChange: setYearFilter,
+            options: [
+              { value: "ALL", label: "Semua Tahun Ajaran" },
+              ...ACADEMIC_YEARS.map((yr) => ({ value: yr, label: yr })),
+            ],
+          },
+          {
             label: "Unit Sekolah",
             value: unitFilter,
             onChange: setUnitFilter,
@@ -72,6 +84,7 @@ export default function HistoryPage({
       <Tabel
         headers={[
           "Tanggal",
+          "Tahun Ajaran",
           "Unit",
           "Siswa",
           "Kelas",
@@ -100,12 +113,13 @@ export default function HistoryPage({
               ),
             },
             bottomLeft: {
-              label: trx.category,
+              label: `${trx.category} • ${trx.academicYear || "-"}`,
               value: formatRupiah(trx.amount),
               valueClass: "text-ink-primary",
             },
             details: [
               { label: "Tanggal", value: formatTanggalIndo(trx.date) },
+              { label: "Tahun Ajaran", value: trx.academicYear || "-" },
               { label: "Kelas", value: trx.studentClass || "-" },
               { label: "Nama Pembayar", value: trx.payerName || "-" },
               { label: "Keterangan", value: trx.note || "-" },
@@ -141,6 +155,9 @@ export default function HistoryPage({
             <tr key={trx.id} className="hover:bg-surface-subtle/70 transition">
               <Td className="text-xs text-ink-secondary">
                 {formatTanggalIndo(trx.date)}
+              </Td>
+              <Td className="text-xs font-semibold text-ink-secondary">
+                {trx.academicYear || "-"}
               </Td>
               <Td>
                 <span

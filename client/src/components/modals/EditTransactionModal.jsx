@@ -1,11 +1,18 @@
 import { useState } from "react";
 import { FaXmark, FaFloppyDisk } from "react-icons/fa6";
-import { UNIT_CATEGORIES } from "../../constants/schoolConfig";
+import {
+  UNIT_CATEGORIES,
+  ACADEMIC_YEARS,
+  DEFAULT_ACADEMIC_YEAR,
+} from "../../constants/schoolConfig";
 
 function EditTransactionForm({ transaction, onClose, onSave, showToast }) {
   const validUnit = transaction.unit === "TK" ? "TK" : "MI";
   const initialCats = UNIT_CATEGORIES[validUnit];
 
+  const [academicYear, setAcademicYear] = useState(
+    transaction.academicYear || DEFAULT_ACADEMIC_YEAR,
+  );
   const [unit, setUnit] = useState(validUnit);
   const [category, setCategory] = useState(
     initialCats.includes(transaction.category)
@@ -49,6 +56,7 @@ function EditTransactionForm({ transaction, onClose, onSave, showToast }) {
 
     onSave({
       ...transaction,
+      academicYear,
       unit,
       category,
       studentName: studentName.trim(),
@@ -83,7 +91,24 @@ function EditTransactionForm({ transaction, onClose, onSave, showToast }) {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 mt-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-1.5">
+                Tahun Ajaran
+              </label>
+              <select
+                value={academicYear}
+                onChange={(e) => setAcademicYear(e.target.value)}
+                className="w-full rounded-xl border border-line px-3 py-2.5 text-sm font-medium text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand"
+              >
+                {ACADEMIC_YEARS.map((yr) => (
+                  <option key={yr} value={yr}>
+                    {yr}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-1.5">
                 Unit Sekolah
@@ -91,7 +116,7 @@ function EditTransactionForm({ transaction, onClose, onSave, showToast }) {
               <select
                 value={unit}
                 onChange={(e) => handleUnitChange(e.target.value)}
-                className="w-full rounded-xl border border-line px-3.5 py-2.5 text-sm font-medium text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand"
+                className="w-full rounded-xl border border-line px-3 py-2.5 text-sm font-medium text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand"
               >
                 <option value="MI">Unit MI</option>
                 <option value="TK">Unit TK</option>
@@ -100,12 +125,12 @@ function EditTransactionForm({ transaction, onClose, onSave, showToast }) {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-1.5">
-                Jenis Pembayaran
+                Kategori
               </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full rounded-xl border border-line px-3.5 py-2.5 text-sm font-medium text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand"
+                className="w-full rounded-xl border border-line px-3 py-2.5 text-sm font-medium text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand"
               >
                 {UNIT_CATEGORIES[unit].map((cat) => (
                   <option key={cat} value={cat}>

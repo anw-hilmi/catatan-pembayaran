@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { FaCircleCheck } from "react-icons/fa6";
-import { UNIT_CATEGORIES } from "../constants/schoolConfig";
+import {
+  UNIT_CATEGORIES,
+  ACADEMIC_YEARS,
+  DEFAULT_ACADEMIC_YEAR,
+} from "../constants/schoolConfig";
 
 const FIELD_CLASS =
   "w-full rounded-xl border border-line px-3.5 py-3 text-sm font-medium text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand";
@@ -38,6 +42,7 @@ function SelectField({ label, options = [], className = "", ...props }) {
 }
 
 export default function PaymentForm({ onSubmitPayment, showToast }) {
+  const [academicYear, setAcademicYear] = useState(DEFAULT_ACADEMIC_YEAR);
   const [unit, setUnit] = useState("MI");
   const [studentName, setStudentName] = useState("");
   const [studentClass, setStudentClass] = useState("");
@@ -74,6 +79,7 @@ export default function PaymentForm({ onSubmitPayment, showToast }) {
     }
 
     onSubmitPayment({
+      academicYear,
       studentName: studentName.trim(),
       studentClass: studentClass.trim(),
       payerName: payerName.trim(),
@@ -94,7 +100,14 @@ export default function PaymentForm({ onSubmitPayment, showToast }) {
   return (
     <div className="bg-surface rounded-2xl border border-line p-5 sm:p-6 shadow-2xs">
       <form onSubmit={handleSubmit} className="space-y-5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <SelectField
+            label="Tahun Ajaran"
+            value={academicYear}
+            onChange={(e) => setAcademicYear(e.target.value)}
+            options={ACADEMIC_YEARS}
+            required
+          />
           <SelectField
             label="Pilih Unit Pendidikan"
             value={unit}
