@@ -21,9 +21,8 @@ export default function HistoryPage({
   const search = searchParams.get("search") || "";
   const canManageTransaction = (transaction) =>
     transaction.createdByUserId === currentUser?.id;
-  const ownedDeletedCount = deletedTransactions.filter(
-    canManageTransaction,
-  ).length;
+  const ownedDeletedCount =
+    deletedTransactions.filter(canManageTransaction).length;
 
   useEffect(() => {
     if (searchParams.get("status") === "deleted") return;
@@ -84,8 +83,8 @@ export default function HistoryPage({
             onChange: (value) => updateFilters({ unit: value }),
             options: [
               { value: "ALL", label: "Semua Unit (MI & TK)" },
-              { value: "MI", label: "Unit MI Saja" },
-              { value: "TK", label: "Unit TK Saja" },
+              { value: "MI", label: "MI" },
+              { value: "TK", label: "TK" },
             ],
           },
         ]}
@@ -105,7 +104,7 @@ export default function HistoryPage({
           "Kategori",
           "Keterangan",
           "Nominal",
-          "Username Penulis",
+          "Pencatat",
           "Aksi",
         ]}
         data={filteredDeleted}
@@ -138,7 +137,7 @@ export default function HistoryPage({
               { label: "Bulan", value: trx.month || "-" },
               { label: "Keterangan", value: trx.note || "-" },
               {
-                label: "Username Penulis",
+                label: "Pencatat",
                 value: trx.createdByUsername || "Tidak diketahui",
               },
               {

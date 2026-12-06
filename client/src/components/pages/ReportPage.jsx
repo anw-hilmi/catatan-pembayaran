@@ -71,7 +71,7 @@ export default function ReportPage({
       "Bulan",
       "Kategori",
       "Nominal",
-      "Username Penulis",
+      "Pencatat",
       "Keterangan",
     ];
     const rows = filteredTransactions.map((t) =>
@@ -131,8 +131,8 @@ export default function ReportPage({
             onChange: handleUnitChange,
             options: [
               { value: "ALL", label: "Semua Unit (MI & TK)" },
-              { value: "MI", label: "Unit MI Saja" },
-              { value: "TK", label: "Unit TK Saja" },
+              { value: "MI", label: "MI" },
+              { value: "TK", label: "TK" },
             ],
           },
           {
@@ -161,7 +161,7 @@ export default function ReportPage({
           "Kategori",
           "Keterangan",
           "Nominal",
-          "Username Penulis",
+          "Pencatat",
           "Aksi",
         ]}
         data={filteredTransactions}
@@ -194,7 +194,7 @@ export default function ReportPage({
               { label: "Bulan", value: trx.month || "-" },
               { label: "Keterangan", value: trx.note || "-" },
               {
-                label: "Username Penulis",
+                label: "Pencatat",
                 value: trx.createdByUsername || "Tidak diketahui",
               },
               {

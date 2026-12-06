@@ -12,7 +12,7 @@ Express dengan PostgreSQL.
 - Transaksi baru terhubung ke akun pencatat. Hanya pencatatnya yang dapat
   mengubah, menghapus, atau memulihkan transaksi, termasuk melalui aksi massal.
   Admin dan bendahara mengikuti aturan pemilik yang sama.
-- Username pencatat ditampilkan dari akun pengguna, sehingga perubahan username
+- pencatat ditampilkan dari akun pengguna, sehingga perubahan username
   ikut terlihat tanpa mengganti data transaksi.
 - Riwayat dan cache data di sisi client untuk mengurangi fetch saat berpindah
   halaman. Cache hanya di memori browser; refresh mengambil data terbaru.
@@ -166,25 +166,25 @@ Buka alamat Vite yang ditampilkan di terminal, biasanya
 
 ### Client (`cd client`)
 
-| Perintah | Kegunaan |
-| --- | --- |
-| `npm run dev` | Menjalankan client dalam mode pengembangan |
-| `npm run lint` | Menjalankan ESLint |
-| `npm run build` | Membuat build produksi dan file PWA |
-| `npm run preview` | Meninjau build produksi secara lokal |
+| Perintah          | Kegunaan                                   |
+| ----------------- | ------------------------------------------ |
+| `npm run dev`     | Menjalankan client dalam mode pengembangan |
+| `npm run lint`    | Menjalankan ESLint                         |
+| `npm run build`   | Membuat build produksi dan file PWA        |
+| `npm run preview` | Meninjau build produksi secara lokal       |
 
 ### Server (`cd server`)
 
-| Perintah | Kegunaan |
-| --- | --- |
-| `npm run dev` | Menjalankan server lokal dengan `.env` |
-| `npm start` | Menjalankan entry point server |
-| `npm test` | Menjalankan tes Node.js yang ditemukan |
-| `npm run test:integration` | Menjalankan tes integrasi PostgreSQL |
-| `npm run migrate:up` | Membuat atau memperbarui skema database |
-| `npm run migrate:down` | Menghapus tabel aplikasi |
-| `npm run seed` | Membuat akun awal dari password environment |
-| `npm run db:fresh` | Menghapus seluruh schema `public`, lalu migrasi dan seed ulang |
+| Perintah                   | Kegunaan                                                       |
+| -------------------------- | -------------------------------------------------------------- |
+| `npm run dev`              | Menjalankan server lokal dengan `.env`                         |
+| `npm start`                | Menjalankan entry point server                                 |
+| `npm test`                 | Menjalankan tes Node.js yang ditemukan                         |
+| `npm run test:integration` | Menjalankan tes integrasi PostgreSQL                           |
+| `npm run migrate:up`       | Membuat atau memperbarui skema database                        |
+| `npm run migrate:down`     | Menghapus tabel aplikasi                                       |
+| `npm run seed`             | Membuat akun awal dari password environment                    |
+| `npm run db:fresh`         | Menghapus seluruh schema `public`, lalu migrasi dan seed ulang |
 
 > **Peringatan:** `npm run db:fresh` dan `npm run migrate:down` menghapus data.
 > Jalankan hanya pada database lokal/disposable setelah memastikan URL database
