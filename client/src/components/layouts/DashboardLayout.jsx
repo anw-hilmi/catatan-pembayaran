@@ -18,7 +18,7 @@ const loadActiveTransactions = () =>
 const loadDeletedTransactions = () =>
   fetchCachedData(DATA_CACHE_KEYS.deletedTransactions, transactionApi.getDeleted);
 
-export default function DashboardLayout({ showToast }) {
+export default function DashboardLayout({ currentUser, showToast }) {
   const { setDeletedCount } = useOutletContext();
   const [transactions, setTransactions] = useState(
     () => getCachedData(DATA_CACHE_KEYS.activeTransactions) ?? [],
@@ -168,11 +168,11 @@ export default function DashboardLayout({ showToast }) {
     });
   };
 
-  const openEmptyHistoryModal = () => {
+  const openEmptyHistoryModal = (bulkCount = 0) => {
     setDeleteModal({
       isOpen: true,
       transaction: null,
-      bulkCount: deletedTransactions.length,
+      bulkCount,
       isPermanent: true,
     });
   };
@@ -183,10 +183,17 @@ export default function DashboardLayout({ showToast }) {
       if (isPermanent) {
         if (bulkCount > 0 && !transaction) {
           await transactionApi.emptyTrash();
-          setCachedData(DATA_CACHE_KEYS.deletedTransactions, []);
-          setDeletedTransactions([]);
-          setDeletedCount(0);
-          showToast("Semua riwayat terhapus telah dikosongkan.");
+          const nextDeleted = updateCachedData(
+            DATA_CACHE_KEYS.deletedTransactions,
+            (current) =>
+              current.filter(
+                (item) => item.createdByUserId !== currentUser.id,
+              ),
+            deletedTransactions,
+          );
+          setDeletedTransactions(nextDeleted);
+          setDeletedCount(nextDeleted.length);
+          showToast("Riwayat transaksi yang Anda catat telah dikosongkan.");
         } else if (transaction) {
           await transactionApi.permanentDelete(transaction.id);
           const next = updateCachedData(
@@ -226,11 +233,11 @@ export default function DashboardLayout({ showToast }) {
     setRestoreModal({ isOpen: true, transaction, bulkCount: 0 });
   };
 
-  const openRestoreAllModal = () => {
+  const openRestoreAllModal = (bulkCount = 0) => {
     setRestoreModal({
       isOpen: true,
       transaction: null,
-      bulkCount: deletedTransactions.length,
+      bulkCount,
     });
   };
 
@@ -240,7 +247,8 @@ export default function DashboardLayout({ showToast }) {
       if (bulkCount > 0 && !transaction) {
         await transactionApi.restoreAll();
         const refreshed = await refreshTransactions();
-        if (refreshed) showToast("Semua transaksi berhasil dipulihkan!");
+        if (refreshed)
+          showToast("Transaksi yang Anda catat berhasil dipulihkan!");
       } else if (transaction) {
         const restored = await transactionApi.restore(transaction.id);
         const nextDeleted = updateCachedData(

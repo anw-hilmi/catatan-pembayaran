@@ -95,9 +95,11 @@ export default function LoginPage({
     <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-surface rounded-2xl border border-line p-6 sm:p-8 shadow-sm">
         <div className="text-center mb-7">
-          <div className="w-12 h-12 rounded-2xl bg-brand-soft text-brand-ink flex items-center justify-center mx-auto mb-3 font-black text-lg">
-            SK
-          </div>
+          <img
+            src="/logo.png"
+            alt="Logo Yayasan Pendidikan Islam Nur Nabawiy"
+            className="w-16 h-16 object-contain mx-auto mb-3"
+          />
           <h1 className="text-xl font-extrabold text-ink-primary">
             Masuk ke SIMKEU MI & TK
           </h1>

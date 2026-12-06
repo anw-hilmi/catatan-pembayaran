@@ -1,6 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
 import {
-  FaSchoolFlag,
   FaPenToSquare,
   FaRightFromBracket,
   FaWallet,
@@ -250,9 +249,11 @@ export default function GuruPage({
       <header className="bg-surface border-b border-line sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-brand text-surface flex items-center justify-center shadow-xs shrink-0">
-              <FaSchoolFlag className="text-base" />
-            </div>
+            <img
+              src="/logo.png"
+              alt="Logo Yayasan Pendidikan Islam Nur Nabawiy"
+              className="w-10 h-10 object-contain shrink-0"
+            />
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-brand block">
                 Portal Guru • Unit MI

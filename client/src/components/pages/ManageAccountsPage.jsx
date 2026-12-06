@@ -16,6 +16,7 @@ import DeleteAccountModal from "../modals/DeleteAccountModal";
 import useUrlFilters from "../../hooks/useUrlFilters";
 import {
   DATA_CACHE_KEYS,
+  clearCachedData,
   fetchCachedData,
   getCachedData,
   hasCachedData,
@@ -103,6 +104,12 @@ export default function ManageAccountsPage({
           username: savedAccount.username,
           password: savedAccount.password || "",
         });
+        if (
+          previousAccount?.username !== updated.username &&
+          currentUser?.id !== updated.id
+        ) {
+          clearCachedData();
+        }
         const nextAccounts = updateCachedData(
           DATA_CACHE_KEYS.accounts,
           (current) =>
@@ -156,10 +163,10 @@ export default function ManageAccountsPage({
 
     try {
       await adminApi.deleteUser(deletingAccount.id);
+      clearCachedData();
       const nextAccounts = updateCachedData(
         DATA_CACHE_KEYS.accounts,
-        (current) =>
-          current.filter((item) => item.id !== deletingAccount.id),
+        (current) => current.filter((item) => item.id !== deletingAccount.id),
         accounts,
       );
       setAccounts(nextAccounts);
@@ -228,18 +235,20 @@ export default function ManageAccountsPage({
               : "Tidak ada akun yang sesuai dengan filter."
         }
         mobileCard={(acc) => {
-          const isAdmin = acc.role === "admin";
+          const roleBadgeClass =
+            acc.role === "admin"
+              ? "bg-brand-soft text-brand-ink"
+              : acc.role === "bendahara"
+                ? "bg-warning-soft text-warning-ink"
+                : "bg-tk-soft text-tk-ink";
+
           return {
             topLeft: { label: "Username", value: acc.username },
             topRight: {
               label: "Peran",
               value: (
                 <span
-                  className={`px-2.5 py-0.5 rounded-md text-xs font-bold uppercase ${
-                    isAdmin
-                      ? "bg-mi-soft text-mi-ink"
-                      : "bg-tk-soft text-tk-ink"
-                  }`}
+                  className={`px-2.5 py-0.5 rounded-md text-xs font-bold uppercase ${roleBadgeClass}`}
                 >
                   {acc.role}
                 </span>
@@ -282,16 +291,18 @@ export default function ManageAccountsPage({
           };
         }}
         renderRow={(acc) => {
-          const isAdmin = acc.role === "admin";
+          const roleBadgeClass =
+            acc.role === "admin"
+              ? "bg-brand-soft text-brand-ink"
+              : acc.role === "bendahara"
+                ? "bg-warning-soft text-warning-ink"
+                : "bg-tk-soft text-tk-ink";
+
           return (
             <tr key={acc.id} className="hover:bg-surface-subtle/70 transition">
               <Td>
                 <span
-                  className={`px-2.5 py-0.5 rounded-md text-xs font-bold uppercase ${
-                    isAdmin
-                      ? "bg-mi-soft text-mi-ink"
-                      : "bg-tk-soft text-tk-ink"
-                  }`}
+                  className={`px-2.5 py-0.5 rounded-md text-xs font-bold uppercase ${roleBadgeClass}`}
                 >
                   {acc.role}
                 </span>

@@ -61,7 +61,8 @@ export default function HapusTransactionModal({
                   <strong className="text-ink-primary">
                     {bulkCount} transaksi
                   </strong>{" "}
-                  di riwayat terhapus? Data akan hilang selamanya.
+                  yang Anda catat di riwayat terhapus? Data akan hilang
+                  selamanya.
                 </>
               ) : (
                 <>

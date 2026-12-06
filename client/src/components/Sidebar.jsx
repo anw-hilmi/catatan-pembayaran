@@ -1,5 +1,4 @@
 import {
-  FaSchoolFlag,
   FaChartPie,
   FaCashRegister,
   FaFileInvoiceDollar,
@@ -57,10 +56,14 @@ export default function Sidebar({
           isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
       >
-        <div className="p-5 sm:p-6 border-b border-line-subtle flex items-center justify-between gap-2 shrink-0">
+        <div className="p-5 sm:p-6  flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-2xl bg-brand text-surface flex items-center justify-center shadow-sm">
-              <FaSchoolFlag className="text-base sm:text-lg" />
+            <div className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 flex items-center justify-center ">
+              <img
+                src="/logo.png"
+                alt="Logo Yayasan Pendidikan Islam Nur Nabawiy"
+                className="w-full h-full object-contain p-1.5"
+              />
             </div>
             <div className="min-w-0">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-brand block truncate">

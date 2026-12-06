@@ -14,26 +14,29 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["pwa-192x192.png", "pwa-512x512.png"],
+      includeAssets: ["logo.png", "192.png", "512.png"],
       manifest: {
         name: "SIMKEU MI & TK",
         short_name: "SIMKEU",
         description: "Sistem Informasi Keuangan Sekolah MI & TK",
+        lang: "id",
         theme_color: "#0f766e",
         background_color: "#f8fafc",
         display: "standalone",
         start_url: "/",
+        scope: "/",
         icons: [
           {
-            src: "pwa-192x192.png",
+            src: "/192.png",
             sizes: "192x192",
             type: "image/png",
+            purpose: "any",
           },
           {
-            src: "pwa-512x512.png",
+            src: "/512.png",
             sizes: "512x512",
             type: "image/png",
-            purpose: "any maskable",
+            purpose: "any",
           },
         ],
       },

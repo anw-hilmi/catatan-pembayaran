@@ -9,6 +9,7 @@ import useUrlFilters from "../../hooks/useUrlFilters";
 
 export default function HistoryPage({
   deletedTransactions = [],
+  currentUser,
   onRestoreTransaction,
   onPermanentDeleteTransaction,
   onRestoreAll,
@@ -18,6 +19,11 @@ export default function HistoryPage({
   const yearFilter = searchParams.get("tahun") || "ALL";
   const unitFilter = searchParams.get("unit") || "ALL";
   const search = searchParams.get("search") || "";
+  const canManageTransaction = (transaction) =>
+    transaction.createdByUserId === currentUser?.id;
+  const ownedDeletedCount = deletedTransactions.filter(
+    canManageTransaction,
+  ).length;
 
   useEffect(() => {
     if (searchParams.get("status") === "deleted") return;
@@ -39,25 +45,25 @@ export default function HistoryPage({
     });
   }, [deletedTransactions, yearFilter, unitFilter, search]);
 
-  const hasItems = deletedTransactions.length > 0;
+  const hasItems = ownedDeletedCount > 0;
 
   return (
     <section className="space-y-6">
       <PageHeader
         title="Riwayat Transaksi Terhapus"
-        subtitle="Pulihkan transaksi yang terhapus ke laporan utama atau hapus secara permanen."
+        subtitle="Anda dapat memulihkan atau menghapus permanen transaksi yang Anda catat."
         secondaryAction={
           hasItems
             ? {
                 label: "Pulihkan Semua",
                 icon: FaRotateLeft,
-                onClick: onRestoreAll,
+                onClick: () => onRestoreAll(ownedDeletedCount),
               }
             : null
         }
         actionLabel={hasItems ? "Hapus Semua Permanen" : null}
         actionIcon={FaTrashCan}
-        onAction={onEmptyHistory}
+        onAction={() => onEmptyHistory(ownedDeletedCount)}
         actionVariant="danger"
       />
 
@@ -99,6 +105,7 @@ export default function HistoryPage({
           "Kategori",
           "Keterangan",
           "Nominal",
+          "Username Penulis",
           "Aksi",
         ]}
         data={filteredDeleted}
@@ -131,25 +138,33 @@ export default function HistoryPage({
               { label: "Bulan", value: trx.month || "-" },
               { label: "Keterangan", value: trx.note || "-" },
               {
+                label: "Username Penulis",
+                value: trx.createdByUsername || "Tidak diketahui",
+              },
+              {
                 label: "Aksi",
                 value: (
                   <div className="inline-flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => onRestoreTransaction(trx)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-brand-soft hover:bg-brand text-brand-ink hover:text-surface text-xs font-semibold transition"
-                    >
-                      <FaRotateLeft />
-                      <span>Pulihkan</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onPermanentDeleteTransaction(trx)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-danger-soft hover:bg-danger text-danger-ink hover:text-surface text-xs font-semibold transition"
-                    >
-                      <FaTrashCan />
-                      <span>Permanen</span>
-                    </button>
+                    {canManageTransaction(trx) && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onRestoreTransaction(trx)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-brand-soft hover:bg-brand text-brand-ink hover:text-surface text-xs font-semibold transition"
+                        >
+                          <FaRotateLeft />
+                          <span>Pulihkan</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onPermanentDeleteTransaction(trx)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-danger-soft hover:bg-danger text-danger-ink hover:text-surface text-xs font-semibold transition"
+                        >
+                          <FaTrashCan />
+                          <span>Permanen</span>
+                        </button>
+                      </>
+                    )}
                   </div>
                 ),
               },
@@ -189,26 +204,33 @@ export default function HistoryPage({
               <Td className="font-extrabold text-ink-primary">
                 {formatRupiah(trx.amount)}
               </Td>
+              <Td className="text-ink-secondary">
+                {trx.createdByUsername || "Tidak diketahui"}
+              </Td>
               <Td className="text-right">
                 <div className="inline-flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => onRestoreTransaction(trx)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-soft hover:bg-brand text-brand-ink hover:text-surface text-xs font-semibold transition"
-                    title="Pulihkan Transaksi"
-                  >
-                    <FaRotateLeft />
-                    <span>Pulihkan</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onPermanentDeleteTransaction(trx)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-danger-soft hover:bg-danger text-danger-ink hover:text-surface text-xs font-semibold transition"
-                    title="Hapus Permanen"
-                  >
-                    <FaTrashCan />
-                    <span>Hapus</span>
-                  </button>
+                  {canManageTransaction(trx) && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onRestoreTransaction(trx)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-soft hover:bg-brand text-brand-ink hover:text-surface text-xs font-semibold transition"
+                        title="Pulihkan Transaksi"
+                      >
+                        <FaRotateLeft />
+                        <span>Pulihkan</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onPermanentDeleteTransaction(trx)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-danger-soft hover:bg-danger text-danger-ink hover:text-surface text-xs font-semibold transition"
+                        title="Hapus Permanen"
+                      >
+                        <FaTrashCan />
+                        <span>Hapus</span>
+                      </button>
+                    </>
+                  )}
                 </div>
               </Td>
             </tr>

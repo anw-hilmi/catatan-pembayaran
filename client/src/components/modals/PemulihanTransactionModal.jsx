@@ -49,8 +49,8 @@ export default function PemulihanTransactionModal({
                 <strong className="text-ink-primary">
                   {bulkCount} transaksi
                 </strong>{" "}
-                ke daftar laporan utama? Total kas di dashboard akan otomatis
-                diperbarui.
+                yang Anda catat ke daftar laporan utama? Total kas di dashboard
+                akan otomatis diperbarui.
               </>
             ) : (
               <>

@@ -170,7 +170,7 @@ export default function PaymentForm({ onSubmitPayment, showToast }) {
             type="text"
             inputMode="numeric"
             pattern="[0-9]*"
-            maxLength={20}
+            maxLength={9}
             required
             value={amount}
             onKeyDown={(e) => {

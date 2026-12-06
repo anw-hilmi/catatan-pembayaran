@@ -67,7 +67,7 @@ function InputRoute() {
   );
 }
 
-function ReportRoute() {
+function ReportRoute({ currentUser }) {
   const { transactionId } = useParams();
   const navigate = useNavigate();
   const { search } = useLocation();
@@ -86,6 +86,13 @@ function ReportRoute() {
   if (isEditing && !transaction && isDataLoaded) {
     return <Navigate to="/catatan" replace />;
   }
+  if (
+    isEditing &&
+    transaction &&
+    transaction.createdByUserId !== currentUser.id
+  ) {
+    return <Navigate to={`/catatan${search}`} replace />;
+  }
 
   const handleSaveEdit = async (updatedTransaction) => {
     const saved = await updateTransaction(updatedTransaction);
@@ -96,6 +103,7 @@ function ReportRoute() {
     <>
       <ReportPage
         transactions={transactions}
+        currentUser={currentUser}
         onViewTransaction={(item) =>
           navigate(`/transaksi/${encodeURIComponent(item.id)}${search}`)
         }
@@ -117,7 +125,7 @@ function ReportRoute() {
   );
 }
 
-function HistoryRoute() {
+function HistoryRoute({ currentUser }) {
   const {
     deletedTransactions,
     openRestoreModal,
@@ -129,6 +137,7 @@ function HistoryRoute() {
   return (
     <HistoryPage
       deletedTransactions={deletedTransactions}
+      currentUser={currentUser}
       onRestoreTransaction={openRestoreModal}
       onRestoreAll={openRestoreAllModal}
       onPermanentDeleteTransaction={openPermanentDeleteModal}
@@ -219,7 +228,11 @@ export default function App() {
 
   const updateSessionUser = (user) => {
     const session = getAuthSession() || auth.session;
-    if (session?.user?.id !== user.id || session?.user?.role !== user.role) {
+    if (
+      session?.user?.id !== user.id ||
+      session?.user?.role !== user.role ||
+      session?.user?.username !== user.username
+    ) {
       clearCachedData();
     }
     const updatedSession = { ...session, user };
@@ -369,16 +382,29 @@ export default function App() {
               />
             }
           >
-            <Route element={<DashboardLayout showToast={showToast} />}>
+            <Route
+              element={
+                <DashboardLayout
+                  currentUser={currentUser}
+                  showToast={showToast}
+                />
+              }
+            >
               <Route index element={<Navigate to="/dashboard" replace />} />
               <Route path="dashboard" element={<DashboardRoute />} />
               <Route path="input" element={<InputRoute />} />
-              <Route path="catatan" element={<ReportRoute />} />
+              <Route
+                path="catatan"
+                element={<ReportRoute currentUser={currentUser} />}
+              />
               <Route
                 path="catatan/:transactionId/edit"
-                element={<ReportRoute />}
+                element={<ReportRoute currentUser={currentUser} />}
               />
-              <Route path="riwayat" element={<HistoryRoute />} />
+              <Route
+                path="riwayat"
+                element={<HistoryRoute currentUser={currentUser} />}
+              />
               <Route
                 path="history"
                 element={<Navigate to="/riwayat?status=deleted" replace />}

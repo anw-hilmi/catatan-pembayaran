@@ -26,7 +26,12 @@ export default function AuthenticatedLayout({ currentUser, onLogout }) {
           >
             <LuMenu className="w-5 h-5" />
           </button>
-          <span className="font-extrabold text-sm text-ink-primary">
+          <span className="flex items-center gap-2 font-extrabold text-sm text-ink-primary">
+            <img
+              src="/logo.png"
+              alt=""
+              className="w-7 h-7 object-contain"
+            />
             SIMKEU MI & TK
           </span>
           <div className="w-9" />

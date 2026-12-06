@@ -202,13 +202,20 @@ function EditTransactionForm({ transaction, onClose, onSave, showToast }) {
                 Nominal (Rp)
               </label>
               <input
-                type="number"
-                min="1000"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
                 required
+                maxLength={9}
                 value={amount}
-                onWheel={(e) => e.target.blur()}
-                onChange={(e) => setAmount(e.target.value)}
-                className="w-full rounded-xl border border-line px-3.5 py-2.5 text-sm font-bold text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                onKeyDown={(e) => {
+                  if ([".", ",", "-", "+", "e", "E"].includes(e.key))
+                    e.preventDefault();
+                }}
+                onChange={(e) =>
+                  setAmount(e.target.value.replace(/\D/g, "").slice(0, 9))
+                }
+                className="w-full rounded-xl border border-line px-3.5 py-2.5 text-sm font-bold text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand"
               />
             </div>
           </div>

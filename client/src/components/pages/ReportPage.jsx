@@ -9,6 +9,7 @@ import useUrlFilters from "../../hooks/useUrlFilters";
 
 export default function ReportPage({
   transactions = [],
+  currentUser,
   onEditTransaction,
   onDeleteTransaction,
   showToast,
@@ -18,6 +19,8 @@ export default function ReportPage({
   const unitFilter = searchParams.get("unit") || "ALL";
   const categoryFilter = searchParams.get("kategori") || "ALL";
   const search = searchParams.get("search") || "";
+  const canManageTransaction = (transaction) =>
+    transaction.createdByUserId === currentUser?.id;
 
   const handleUnitChange = (val) => {
     updateFilters({ unit: val, kategori: "ALL" });
@@ -68,6 +71,7 @@ export default function ReportPage({
       "Bulan",
       "Kategori",
       "Nominal",
+      "Username Penulis",
       "Keterangan",
     ];
     const rows = filteredTransactions.map((t) =>
@@ -80,6 +84,7 @@ export default function ReportPage({
         `"${t.month || "-"}"`,
         `"${t.category}"`,
         t.amount,
+        `"${t.createdByUsername || "Tidak diketahui"}"`,
         `"${t.note || ""}"`,
       ].join(","),
     );
@@ -156,6 +161,7 @@ export default function ReportPage({
           "Kategori",
           "Keterangan",
           "Nominal",
+          "Username Penulis",
           "Aksi",
         ]}
         data={filteredTransactions}
@@ -188,23 +194,33 @@ export default function ReportPage({
               { label: "Bulan", value: trx.month || "-" },
               { label: "Keterangan", value: trx.note || "-" },
               {
+                label: "Username Penulis",
+                value: trx.createdByUsername || "Tidak diketahui",
+              },
+              {
                 label: "Aksi",
                 value: (
                   <div className="inline-flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => onEditTransaction?.(trx)}
-                      className="p-2 rounded-lg bg-surface-subtle hover:bg-warning-soft text-ink-primary hover:text-warning-ink text-xs transition"
-                    >
-                      <FaPenToSquare />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onDeleteTransaction(trx)}
-                      className="p-2 rounded-lg text-ink-muted hover:bg-danger-soft hover:text-danger-ink text-xs transition"
-                    >
-                      <FaTrashCan />
-                    </button>
+                    {canManageTransaction(trx) && (
+                      <button
+                        type="button"
+                        onClick={() => onEditTransaction?.(trx)}
+                        className="p-2 rounded-lg bg-surface-subtle hover:bg-warning-soft text-ink-primary hover:text-warning-ink text-xs transition"
+                        aria-label="Edit Transaksi"
+                      >
+                        <FaPenToSquare />
+                      </button>
+                    )}
+                    {canManageTransaction(trx) && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteTransaction(trx)}
+                        className="p-2 rounded-lg text-ink-muted hover:bg-danger-soft hover:text-danger-ink text-xs transition"
+                        aria-label="Hapus Transaksi"
+                      >
+                        <FaTrashCan />
+                      </button>
+                    )}
                   </div>
                 ),
               },
@@ -244,24 +260,31 @@ export default function ReportPage({
               <Td className="font-extrabold text-ink-primary">
                 {formatRupiah(trx.amount)}
               </Td>
+              <Td className="text-ink-secondary">
+                {trx.createdByUsername || "Tidak diketahui"}
+              </Td>
               <Td className="text-right">
                 <div className="inline-flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => onEditTransaction?.(trx)}
-                    className="p-2 rounded-lg bg-surface-subtle hover:bg-warning-soft text-ink-primary hover:text-warning-ink text-xs transition"
-                    title="Edit Transaksi"
-                  >
-                    <FaPenToSquare />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onDeleteTransaction(trx)}
-                    className="p-2 rounded-lg text-ink-muted hover:bg-danger-soft hover:text-danger-ink text-xs transition"
-                    title="Hapus Transaksi"
-                  >
-                    <FaTrashCan />
-                  </button>
+                  {canManageTransaction(trx) && (
+                    <button
+                      type="button"
+                      onClick={() => onEditTransaction?.(trx)}
+                      className="p-2 rounded-lg bg-surface-subtle hover:bg-warning-soft text-ink-primary hover:text-warning-ink text-xs transition"
+                      title="Edit Transaksi"
+                    >
+                      <FaPenToSquare />
+                    </button>
+                  )}
+                  {canManageTransaction(trx) && (
+                    <button
+                      type="button"
+                      onClick={() => onDeleteTransaction(trx)}
+                      className="p-2 rounded-lg text-ink-muted hover:bg-danger-soft hover:text-danger-ink text-xs transition"
+                      title="Hapus Transaksi"
+                    >
+                      <FaTrashCan />
+                    </button>
+                  )}
                 </div>
               </Td>
             </tr>
