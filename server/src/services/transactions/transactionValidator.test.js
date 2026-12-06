@@ -46,3 +46,45 @@ test("rejects a free-text value instead of a configured month", () => {
 
   assert.equal(error?.details[0].type, "any.only");
 });
+
+test("requires a configured week for TK transactions", () => {
+  for (const week of ["Pekan 1", "Pekan 2"]) {
+    assert.equal(
+      transactionPayloadSchema.validate({
+        ...transaction,
+        unit: "TK",
+        category: "SPP",
+        week,
+      }).error,
+      undefined,
+    );
+  }
+
+  assert.ok(
+    transactionPayloadSchema.validate({
+      ...transaction,
+      unit: "TK",
+      category: "SPP",
+    }).error,
+  );
+  assert.ok(
+    transactionPayloadSchema.validate({
+      ...transaction,
+      unit: "TK",
+      category: "SPP",
+      week: "Pekan 3",
+    }).error,
+  );
+});
+
+test("does not require or accept a week for MI transactions", () => {
+  assert.equal(transactionPayloadSchema.validate(transaction).error, undefined);
+  assert.equal(
+    transactionPayloadSchema.validate({ ...transaction, week: null }).error,
+    undefined,
+  );
+  assert.ok(
+    transactionPayloadSchema.validate({ ...transaction, week: "Pekan 1" })
+      .error,
+  );
+});

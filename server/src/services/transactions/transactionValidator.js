@@ -38,6 +38,14 @@ export const transactionPayloadSchema = Joi.object({
       "any.only": "Bulan pembayaran tidak valid",
       "any.required": "Bulan wajib diisi",
     }),
+  week: Joi.when("unit", {
+    is: "TK",
+    then: Joi.string().valid("Pekan 1", "Pekan 2").required().messages({
+      "any.only": "Pekan harus Pekan 1 atau Pekan 2",
+      "any.required": "Pekan wajib diisi untuk unit TK",
+    }),
+    otherwise: Joi.any().valid(null).optional(),
+  }),
   category: Joi.string().trim().required().messages({
     "any.required": "Kategori pembayaran wajib diisi",
   }),

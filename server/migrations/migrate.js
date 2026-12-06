@@ -30,6 +30,7 @@ const migrateUpQuery = `
     student_name VARCHAR(100) NOT NULL,
     student_class VARCHAR(30) NOT NULL,
     month VARCHAR(20) NOT NULL,
+    week VARCHAR(20),
     category VARCHAR(50) NOT NULL,
     amount INTEGER NOT NULL,
     date VARCHAR(20) NOT NULL,
@@ -61,6 +62,7 @@ const migrateUpQuery = `
   ALTER TABLE transactions
     ADD COLUMN IF NOT EXISTS created_by_user_id VARCHAR(50)
     REFERENCES users(id) ON DELETE SET NULL;
+  ALTER TABLE transactions ADD COLUMN IF NOT EXISTS week VARCHAR(20);
 
   CREATE TABLE IF NOT EXISTS login_rate_limits (
     key_hash CHAR(64) PRIMARY KEY,

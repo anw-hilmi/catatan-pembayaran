@@ -8,6 +8,7 @@ const mapRow = (row) => ({
   studentName: row.student_name,
   studentClass: row.student_class,
   month: row.month,
+  week: row.week,
   createdByUserId: row.created_by_user_id,
   createdByUsername: row.created_by_username || null,
   category: row.category,
@@ -41,7 +42,7 @@ const TransactionRepository = {
       params.push(`%${search}%`);
       const idx = params.length;
       conditions.push(
-        `(t.student_name ILIKE $${idx} OR t.student_class ILIKE $${idx} OR t.month ILIKE $${idx} OR t.category ILIKE $${idx} OR t.note ILIKE $${idx})`,
+        `(t.student_name ILIKE $${idx} OR t.student_class ILIKE $${idx} OR t.month ILIKE $${idx} OR t.week ILIKE $${idx} OR t.category ILIKE $${idx} OR t.note ILIKE $${idx})`,
       );
     }
 
@@ -72,8 +73,8 @@ const TransactionRepository = {
       `WITH inserted AS (
         INSERT INTO transactions (
         id, receipt_no, academic_year, unit, student_name, student_class,
-        month, category, amount, date, note, created_by_user_id
-        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+        month, week, category, amount, date, note, created_by_user_id
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
         RETURNING *
       )
       SELECT inserted.*, users.username AS created_by_username
@@ -87,6 +88,7 @@ const TransactionRepository = {
         data.studentName,
         data.studentClass,
         data.month,
+        data.week,
         data.category,
         data.amount,
         data.date,
@@ -106,13 +108,14 @@ const TransactionRepository = {
           student_name = $3,
           student_class = $4,
           month = $5,
-          category = $6,
-          amount = $7,
-          date = $8,
-          note = $9
-        WHERE id = $10
+          week = $6,
+          category = $7,
+          amount = $8,
+          date = $9,
+          note = $10
+        WHERE id = $11
           AND deleted_at IS NULL
-          AND created_by_user_id = $11
+          AND created_by_user_id = $12
         RETURNING *
       )
       SELECT updated.*, users.username AS created_by_username
@@ -124,6 +127,7 @@ const TransactionRepository = {
         data.studentName,
         data.studentClass,
         data.month,
+        data.week,
         data.category,
         data.amount,
         data.date,
