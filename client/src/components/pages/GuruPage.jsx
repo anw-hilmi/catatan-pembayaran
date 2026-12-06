@@ -18,54 +18,41 @@ import { StatCard } from "../SummaryCards";
 import FilterBar from "../FilterBar";
 import Tabel, { Td } from "../Tabel";
 
-function GuruAccountForm({
-  currentUser,
-  accounts,
-  onClose,
-  onSave,
-  showToast,
-}) {
+function GuruAccountForm({ currentUser, onClose, onSave, showToast }) {
   const [email, setEmail] = useState(currentUser?.email || "");
   const [username, setUsername] = useState(currentUser?.username || "");
-  const [password, setPassword] = useState(currentUser?.password || "");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const cleanEmail = email.trim().toLowerCase();
     const cleanUsername = username.trim();
+    const cleanPassword = password.trim();
 
-    if (!cleanEmail || !cleanUsername || !password.trim()) {
-      showToast("Email, username, dan sandi wajib diisi!", "error");
+    if (!cleanEmail || !cleanUsername) {
+      showToast("Email dan username wajib diisi!", "error");
       return;
     }
 
-    const isEmailUsed = accounts.some(
-      (acc) =>
-        acc.email.toLowerCase() === cleanEmail && acc.id !== currentUser?.id,
-    );
-    if (isEmailUsed) {
-      showToast("Email sudah digunakan akun lain!", "error");
+    if (cleanPassword && cleanPassword.length < 3) {
+      showToast("Sandi baru minimal 3 karakter!", "error");
       return;
     }
 
-    const isUsernameUsed = accounts.some(
-      (acc) =>
-        acc.username.toLowerCase() === cleanUsername.toLowerCase() &&
-        acc.id !== currentUser?.id,
-    );
-    if (isUsernameUsed) {
-      showToast("Username sudah digunakan akun lain!", "error");
-      return;
+    setSaving(true);
+    try {
+      await onSave({
+        id: currentUser.id,
+        email: cleanEmail,
+        username: cleanUsername,
+        password: cleanPassword,
+      });
+      onClose();
+    } finally {
+      setSaving(false);
     }
-
-    onSave({
-      ...currentUser,
-      email: cleanEmail,
-      username: cleanUsername,
-      password: password.trim(),
-    });
-    onClose();
   };
 
   return (
@@ -121,12 +108,14 @@ function GuruAccountForm({
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-1.5">
-              Sandi
+              Sandi Baru{" "}
+              <span className="normal-case font-normal text-ink-muted">
+                (kosongkan jika tidak diubah)
+              </span>
             </label>
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}
-                required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Masukkan sandi baru"
@@ -147,16 +136,18 @@ function GuruAccountForm({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl bg-surface-subtle hover:bg-surface-hover text-ink-primary text-sm font-semibold transition"
+              disabled={saving}
+              className="px-4 py-2.5 rounded-xl bg-surface-subtle hover:bg-surface-hover text-ink-primary text-sm font-semibold transition disabled:opacity-60"
             >
               Batal
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-surface text-sm font-bold shadow-xs transition active:scale-95"
+              disabled={saving}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-surface text-sm font-bold shadow-xs transition active:scale-95 disabled:opacity-60"
             >
               <FaFloppyDisk />
-              <span>Simpan Perubahan</span>
+              <span>{saving ? "Menyimpan..." : "Simpan Perubahan"}</span>
             </button>
           </div>
         </form>
@@ -167,7 +158,6 @@ function GuruAccountForm({
 
 export default function GuruPage({
   currentUser,
-  accounts = [],
   transactions = [],
   onUpdateAccount,
   onLogout,
@@ -382,7 +372,6 @@ export default function GuruPage({
         <GuruAccountForm
           key={currentUser?.id}
           currentUser={currentUser}
-          accounts={accounts}
           onClose={() => setIsAccountModalOpen(false)}
           onSave={onUpdateAccount}
           showToast={showToast}

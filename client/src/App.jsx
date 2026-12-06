@@ -1,88 +1,44 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { LuMenu } from "react-icons/lu";
 import {
-  STORAGE_KEYS,
-  INITIAL_ACCOUNTS,
-  INITIAL_TRANSACTIONS,
-} from "./constants/schoolConfig";
-import ToastContainer from "./components/ToastContainer";
+  getAuthSession,
+  setAuthSession,
+  authApi,
+  transactionApi,
+  adminApi,
+  userApi,
+} from "./utils/api";
 import Sidebar from "./components/Sidebar";
-import EditTransactionModal from "./components/modals/EditTransactionModal";
-import HapusTransactionModal from "./components/modals/HapusTransactionModal";
-import PemulihanTransactionModal from "./components/modals/PemulihanTransactionModal";
-import AccountFormModal from "./components/modals/AccountFormModal";
-import DeleteAccountModal from "./components/modals/DeleteAccountModal";
+import ToastContainer from "./components/ToastContainer";
 import LoginPage from "./components/pages/LoginPage";
+import VerifyEmailPage from "./components/pages/VerifyEmailPage";
+import ResetPasswordPage from "./components/pages/ResetPasswordPage";
 import DashboardPage from "./components/pages/DashboardPage";
-import PaymentFormPage from "./components/pages/PaymentFormPage";
+import InputPage from "./components/pages/PaymentFormPage";
 import ReportPage from "./components/pages/ReportPage";
 import HistoryPage from "./components/pages/HistoryPage";
 import ManageAccountsPage from "./components/pages/ManageAccountsPage";
 import GuruPage from "./components/pages/GuruPage";
-import VerifyEmailPage from "./components/pages/VerifyEmailPage";
-import ResetPasswordPage from "./components/pages/ResetPasswordPage";
-
-const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+import EditTransactionModal from "./components/modals/EditTransactionModal";
+import HapusTransactionModal from "./components/modals/HapusTransactionModal";
+import RestoreTransactionModal from "./components/modals/PemulihanTransactionModal";
+import ManageAccountModal from "./components/modals/AccountFormModal";
+import DeleteAccountModal from "./components/modals/DeleteAccountModal";
 
 export default function App() {
-  const [currentUser, setCurrentUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.AUTH);
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [session, setSession] = useState(() => getAuthSession());
+  const currentUser = session?.user || null;
 
-  const [accounts, setAccounts] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.ACCOUNTS);
-      return saved !== null ? JSON.parse(saved) : INITIAL_ACCOUNTS;
-    } catch {
-      return INITIAL_ACCOUNTS;
-    }
-  });
-
+  const [accounts, setAccounts] = useState([]);
   const [authView, setAuthView] = useState("login"); // "login" | "verify-email" | "reset-password"
-  const [resetTargetAccount, setResetTargetAccount] = useState(null);
-
-  const handleResetPassword = (accountId, newPassword) => {
-    setAccounts((prev) =>
-      prev.map((acc) =>
-        acc.id === accountId ? { ...acc, password: newPassword } : acc,
-      ),
-    );
-    setResetTargetAccount(null);
-    setAuthView("login");
-    showToast("Sandi berhasil diperbarui! Silakan login kembali.");
-  };
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetOtp, setResetOtp] = useState("");
 
   const [activeTab, setActiveTab] = useState("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const [transactions, setTransactions] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.TRANSACTIONS);
-      const parsed = saved !== null ? JSON.parse(saved) : INITIAL_TRANSACTIONS;
-      const now = Date.now();
-
-      return parsed.filter(
-        (t) =>
-          !t.deletedAt ||
-          now - new Date(t.deletedAt).getTime() <= THIRTY_DAYS_MS,
-      );
-    } catch {
-      return INITIAL_TRANSACTIONS;
-    }
-  });
-
-  const [receiptCounter, setReceiptCounter] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.RECEIPT_COUNTER);
-      return saved !== null ? Number(saved) : INITIAL_TRANSACTIONS.length + 1;
-    } catch {
-      return INITIAL_TRANSACTIONS.length + 1;
-    }
-  });
+  const [activeTransactions, setActiveTransactions] = useState([]);
+  const [deletedTransactions, setDeletedTransactions] = useState([]);
 
   const [editingTransaction, setEditingTransaction] = useState(null);
   const [deleteModal, setDeleteModal] = useState({
@@ -104,111 +60,156 @@ export default function App() {
   const [deletingAccount, setDeletingAccount] = useState(null);
   const [toasts, setToasts] = useState([]);
 
-  useEffect(() => {
-    try {
-      if (currentUser) {
-        localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(currentUser));
-      } else {
-        localStorage.removeItem(STORAGE_KEYS.AUTH);
-      }
-    } catch {
-      // Abaikan jika storage penuh
-    }
-  }, [currentUser]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(accounts));
-    } catch {
-      // Abaikan jika storage penuh
-    }
-  }, [accounts]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEYS.TRANSACTIONS,
-        JSON.stringify(transactions),
-      );
-    } catch {
-      // Abaikan jika storage penuh
-    }
-  }, [transactions]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEYS.RECEIPT_COUNTER,
-        String(receiptCounter),
-      );
-    } catch {
-      // Abaikan jika storage penuh
-    }
-  }, [receiptCounter]);
-
-  const activeTransactions = useMemo(
-    () => transactions.filter((t) => !t.deletedAt),
-    [transactions],
-  );
-
-  const deletedTransactions = useMemo(
-    () => transactions.filter((t) => Boolean(t.deletedAt)),
-    [transactions],
-  );
-
-  const showToast = (message, type = "success") => {
+  const showToast = useCallback((message, type = "success") => {
     const id = Date.now() + Math.random();
     setToasts((prev) => [...prev, { id, message, type }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 3200);
-  };
+  }, []);
+
+  const fetchAllData = useCallback(async () => {
+    if (!currentUser) return;
+    try {
+      const activeData = await transactionApi.getActive();
+      setActiveTransactions(activeData || []);
+
+      if (currentUser.role !== "guru") {
+        const trashData = await transactionApi.getDeleted();
+        setDeletedTransactions(trashData || []);
+      }
+
+      if (currentUser.role === "admin") {
+        const accData = await adminApi.getAccounts();
+        setAccounts(accData || []);
+      }
+    } catch (error) {
+      showToast(error.message, "error");
+    }
+  }, [currentUser, showToast]);
+
+  useEffect(() => {
+    if (!currentUser) return;
+
+    let isMounted = true;
+
+    const loadInitialData = async () => {
+      try {
+        const activeData = await transactionApi.getActive();
+        if (isMounted) setActiveTransactions(activeData || []);
+
+        if (currentUser.role !== "guru") {
+          const trashData = await transactionApi.getDeleted();
+          if (isMounted) setDeletedTransactions(trashData || []);
+        }
+
+        if (currentUser.role === "admin") {
+          const accData = await adminApi.getAccounts();
+          if (isMounted) setAccounts(accData || []);
+        }
+      } catch (error) {
+        if (isMounted) showToast(error.message, "error");
+      }
+    };
+
+    loadInitialData();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [currentUser, showToast]);
 
   // Auth Handlers
-  const handleLoginSuccess = (account) => {
-    setCurrentUser(account);
+  const handleLoginSuccess = (authData) => {
+    setAuthSession(authData);
+    setSession(authData);
     setActiveTab("dashboard");
-    showToast(`Selamat datang, ${account.username}!`);
+    showToast(`Selamat datang, ${authData.user.username}!`);
   };
 
-  const handleLogout = () => {
-    setCurrentUser(null);
-    setSidebarOpen(false);
-    showToast("Anda telah keluar dari sistem.");
+  const handleLogout = async () => {
+    try {
+      if (session?.refreshToken) {
+        await authApi.logout(session.refreshToken);
+      }
+    } catch {
+      // Abaikan jika token sudah kedaluwarsa
+    } finally {
+      setAuthSession(null);
+      setSession(null);
+      setAccounts([]);
+      setActiveTransactions([]);
+      setDeletedTransactions([]);
+      setSidebarOpen(false);
+      showToast("Anda telah keluar dari sistem.");
+    }
   };
 
-  // Account Handlers
-  const handleSaveAccount = (savedAccount) => {
-    const exists = accounts.some((acc) => acc.id === savedAccount.id);
+  // Account Handlers (Admin & Profil Sendiri)
+  const handleSaveAccount = async (savedAccount) => {
+    try {
+      const isEdit = Boolean(savedAccount.id);
 
-    if (exists) {
-      const adminCount = accounts.filter((acc) => acc.role === "admin").length;
-      const prevAcc = accounts.find((acc) => acc.id === savedAccount.id);
-      if (
-        prevAcc?.role === "admin" &&
-        savedAccount.role !== "admin" &&
-        adminCount <= 1
-      ) {
-        showToast("Minimal harus tersisa 1 akun Admin!", "error");
+      if (currentUser.role !== "admin" && savedAccount.id === currentUser.id) {
+        const updatedUser = await userApi.updateMe({
+          email: savedAccount.email,
+          username: savedAccount.username,
+          password: savedAccount.password || "",
+        });
+        const nextSession = { ...session, user: updatedUser };
+        setAuthSession(nextSession);
+        setSession(nextSession);
+        showToast("Profil berhasil diperbarui!");
         return;
       }
 
-      setAccounts((prev) =>
-        prev.map((acc) => (acc.id === savedAccount.id ? savedAccount : acc)),
-      );
-      if (currentUser?.id === savedAccount.id) {
-        setCurrentUser(savedAccount);
-      }
-      showToast("Data akun berhasil diperbarui!");
-    } else {
-      setAccounts((prev) => [...prev, savedAccount]);
-      showToast("Akun baru berhasil ditambahkan!");
-    }
+      if (isEdit) {
+        const adminCount = accounts.filter(
+          (acc) => acc.role === "admin",
+        ).length;
+        const prevAcc = accounts.find((acc) => acc.id === savedAccount.id);
+        if (
+          prevAcc?.role === "admin" &&
+          savedAccount.role !== "admin" &&
+          adminCount <= 1
+        ) {
+          showToast("Minimal harus tersisa 1 akun Admin!", "error");
+          return;
+        }
 
-    setAccountModal({ isOpen: false, account: null });
+        const updated = await adminApi.updateAccount(savedAccount.id, {
+          role: savedAccount.role,
+          email: savedAccount.email,
+          username: savedAccount.username,
+          password: savedAccount.password || "",
+        });
+        setAccounts((prev) =>
+          prev.map((acc) => (acc.id === updated.id ? updated : acc)),
+        );
+        if (currentUser?.id === updated.id) {
+          const nextSession = { ...session, user: updated };
+          setAuthSession(nextSession);
+          setSession(nextSession);
+        }
+        showToast("Data akun berhasil diperbarui!");
+      } else {
+        const created = await adminApi.createAccount({
+          role: savedAccount.role,
+          email: savedAccount.email,
+          username: savedAccount.username,
+          password: savedAccount.password,
+        });
+        setAccounts((prev) => [...prev, created]);
+        showToast("Akun baru berhasil ditambahkan!");
+      }
+
+      setAccountModal({ isOpen: false, account: null });
+    } catch (error) {
+      showToast(error.message, "error");
+    }
   };
 
-  const handleConfirmDeleteAccount = () => {
+  const handleConfirmDeleteAccount = async () => {
     if (!deletingAccount) return;
 
     if (deletingAccount.id === currentUser?.id) {
@@ -224,30 +225,52 @@ export default function App() {
       return;
     }
 
-    setAccounts((prev) => prev.filter((acc) => acc.id !== deletingAccount.id));
-    setDeletingAccount(null);
-    showToast("Akun berhasil dihapus.");
+    try {
+      await adminApi.deleteAccount(deletingAccount.id);
+      setAccounts((prev) =>
+        prev.filter((acc) => acc.id !== deletingAccount.id),
+      );
+      showToast("Akun berhasil dihapus.");
+    } catch (error) {
+      showToast(error.message, "error");
+    } finally {
+      setDeletingAccount(null);
+    }
   };
 
   // Transaction Handlers
-  const handleCreatePayment = (payload) => {
-    const newTrx = {
-      id: "trx-" + Date.now(),
-      receiptNo: `KW-2026-${String(receiptCounter).padStart(4, "0")}`,
-      ...payload,
-      deletedAt: null,
-    };
-    setReceiptCounter((c) => c + 1);
-    setTransactions((prev) => [...prev, newTrx]);
-    showToast(`Pembayaran ${payload.category} berhasil dicatat!`);
+  const handleCreatePayment = async (payload) => {
+    try {
+      const created = await transactionApi.create(payload);
+      setActiveTransactions((prev) => [created, ...prev]);
+      showToast(`Pembayaran ${payload.category} berhasil dicatat!`);
+    } catch (error) {
+      showToast(error.message, "error");
+    }
   };
 
-  const handleSaveEdit = (updatedTrx) => {
-    setTransactions((prev) =>
-      prev.map((t) => (t.id === updatedTrx.id ? updatedTrx : t)),
-    );
-    setEditingTransaction(null);
-    showToast("Perubahan transaksi berhasil disimpan!");
+  const handleSaveEdit = async (updatedTrx) => {
+    try {
+      const body = {
+        academicYear: updatedTrx.academicYear,
+        unit: updatedTrx.unit,
+        studentName: updatedTrx.studentName,
+        studentClass: updatedTrx.studentClass,
+        payerName: updatedTrx.payerName,
+        category: updatedTrx.category,
+        amount: updatedTrx.amount,
+        date: updatedTrx.date,
+        note: updatedTrx.note,
+      };
+      const updated = await transactionApi.update(updatedTrx.id, body);
+      setActiveTransactions((prev) =>
+        prev.map((t) => (t.id === updatedTrx.id ? updated : t)),
+      );
+      setEditingTransaction(null);
+      showToast("Perubahan transaksi berhasil disimpan!");
+    } catch (error) {
+      showToast(error.message, "error");
+    }
   };
 
   const openSoftDeleteModal = (trx) => {
@@ -281,29 +304,34 @@ export default function App() {
     setDeleteModal((prev) => ({ ...prev, isOpen: false }));
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     const { transaction, bulkCount, isPermanent } = deleteModal;
-
-    if (isPermanent) {
-      if (bulkCount > 0 && !transaction) {
-        setTransactions((prev) => prev.filter((t) => !t.deletedAt));
-        showToast("Semua riwayat terhapus telah dikosongkan.");
+    try {
+      if (isPermanent) {
+        if (bulkCount > 0 && !transaction) {
+          await transactionApi.emptyTrash();
+          setDeletedTransactions([]);
+          showToast("Semua riwayat terhapus telah dikosongkan.");
+        } else if (transaction) {
+          await transactionApi.permanentDelete(transaction.id);
+          setDeletedTransactions((prev) =>
+            prev.filter((t) => t.id !== transaction.id),
+          );
+          showToast("Transaksi dihapus secara permanen.");
+        }
       } else if (transaction) {
-        setTransactions((prev) => prev.filter((t) => t.id !== transaction.id));
-        showToast("Transaksi dihapus secara permanen.");
+        const deleted = await transactionApi.softDelete(transaction.id);
+        setActiveTransactions((prev) =>
+          prev.filter((t) => t.id !== transaction.id),
+        );
+        setDeletedTransactions((prev) => [deleted, ...prev]);
+        showToast("Transaksi dipindahkan ke Riwayat Terhapus.");
       }
-    } else if (transaction) {
-      setTransactions((prev) =>
-        prev.map((t) =>
-          t.id === transaction.id
-            ? { ...t, deletedAt: new Date().toISOString() }
-            : t,
-        ),
-      );
-      showToast("Transaksi dipindahkan ke Riwayat Terhapus.");
+    } catch (error) {
+      showToast(error.message, "error");
+    } finally {
+      closeDeleteModal();
     }
-
-    closeDeleteModal();
   };
 
   const openRestoreModal = (trx) => {
@@ -326,22 +354,26 @@ export default function App() {
     setRestoreModal((prev) => ({ ...prev, isOpen: false }));
   };
 
-  const handleConfirmRestore = () => {
+  const handleConfirmRestore = async () => {
     const { transaction, bulkCount } = restoreModal;
-
-    if (bulkCount > 0 && !transaction) {
-      setTransactions((prev) => prev.map((t) => ({ ...t, deletedAt: null })));
-      showToast("Semua transaksi berhasil dipulihkan!");
-    } else if (transaction) {
-      setTransactions((prev) =>
-        prev.map((t) =>
-          t.id === transaction.id ? { ...t, deletedAt: null } : t,
-        ),
-      );
-      showToast(`Transaksi ${transaction.studentName} berhasil dipulihkan!`);
+    try {
+      if (bulkCount > 0 && !transaction) {
+        await transactionApi.restoreAll();
+        await fetchAllData();
+        showToast("Semua transaksi berhasil dipulihkan!");
+      } else if (transaction) {
+        const restored = await transactionApi.restore(transaction.id);
+        setDeletedTransactions((prev) =>
+          prev.filter((t) => t.id !== transaction.id),
+        );
+        setActiveTransactions((prev) => [restored, ...prev]);
+        showToast(`Transaksi ${transaction.studentName} berhasil dipulihkan!`);
+      }
+    } catch (error) {
+      showToast(error.message, "error");
+    } finally {
+      closeRestoreModal();
     }
-
-    closeRestoreModal();
   };
 
   if (!currentUser) {
@@ -350,9 +382,9 @@ export default function App() {
         <ToastContainer toasts={toasts} />
         {authView === "verify-email" && (
           <VerifyEmailPage
-            accounts={accounts}
-            onVerified={(acc) => {
-              setResetTargetAccount(acc);
+            onVerified={({ email, otp }) => {
+              setResetEmail(email);
+              setResetOtp(otp);
               setAuthView("reset-password");
             }}
             onBackToLogin={() => setAuthView("login")}
@@ -362,10 +394,17 @@ export default function App() {
 
         {authView === "reset-password" && (
           <ResetPasswordPage
-            account={resetTargetAccount}
-            onSavePassword={handleResetPassword}
+            email={resetEmail}
+            otp={resetOtp}
+            onSuccessReset={() => {
+              setResetEmail("");
+              setResetOtp("");
+              setAuthView("login");
+              showToast("Sandi berhasil diperbarui! Silakan login kembali.");
+            }}
             onBackToLogin={() => {
-              setResetTargetAccount(null);
+              setResetEmail("");
+              setResetOtp("");
               setAuthView("login");
             }}
             showToast={showToast}
@@ -374,7 +413,6 @@ export default function App() {
 
         {authView === "login" && (
           <LoginPage
-            accounts={accounts}
             onLoginSuccess={handleLoginSuccess}
             onForgotPassword={() => setAuthView("verify-email")}
             showToast={showToast}
@@ -390,7 +428,6 @@ export default function App() {
         <ToastContainer toasts={toasts} />
         <GuruPage
           currentUser={currentUser}
-          accounts={accounts}
           transactions={activeTransactions}
           onUpdateAccount={handleSaveAccount}
           onLogout={handleLogout}
@@ -401,100 +438,123 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-canvas text-ink-primary flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-canvas flex">
       <ToastContainer toasts={toasts} />
 
       <Sidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
-        isOpen={sidebarOpen}
-        setIsOpen={setSidebarOpen}
         deletedCount={deletedTransactions.length}
         currentUser={currentUser}
+        isOpen={sidebarOpen}
+        setIsOpen={setSidebarOpen}
         onLogout={handleLogout}
       />
 
-      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
-        {activeTab === "dashboard" && (
-          <DashboardPage transactions={activeTransactions} />
-        )}
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="lg:hidden sticky top-0 z-20 bg-surface/90 backdrop-blur-md border-b border-line px-4 py-3 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            className="p-2 rounded-xl border border-line text-ink-secondary hover:bg-surface-subtle"
+          >
+            <LuMenu className="w-5 h-5" />
+          </button>
+          <span className="font-extrabold text-sm text-ink-primary">
+            SIMKEU MI & TK
+          </span>
+          <div className="w-9" />
+        </header>
 
-        {activeTab === "transaksi" && (
-          <PaymentFormPage
-            onSubmitPayment={handleCreatePayment}
-            showToast={showToast}
-          />
-        )}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+          {activeTab === "dashboard" && (
+            <DashboardPage
+              transactions={activeTransactions}
+              onNavigateInput={() => setActiveTab("input")}
+            />
+          )}
 
-        {activeTab === "laporan" && (
-          <ReportPage
-            transactions={activeTransactions}
-            onEditTransaction={setEditingTransaction}
-            onDeleteTransaction={openSoftDeleteModal}
-            showToast={showToast}
-          />
-        )}
+          {activeTab === "input" && (
+            <InputPage
+              transactions={activeTransactions}
+              onCreatePayment={handleCreatePayment}
+              showToast={showToast}
+            />
+          )}
 
-        {activeTab === "history" && (
-          <HistoryPage
-            deletedTransactions={deletedTransactions}
-            onRestoreTransaction={openRestoreModal}
-            onPermanentDeleteTransaction={openPermanentDeleteModal}
-            onRestoreAll={openRestoreAllModal}
-            onEmptyHistory={openEmptyHistoryModal}
-          />
-        )}
+          {activeTab === "laporan" && (
+            <ReportPage
+              transactions={activeTransactions}
+              onEditTransaction={setEditingTransaction}
+              onDeleteTransaction={openSoftDeleteModal}
+              showToast={showToast}
+            />
+          )}
 
-        {activeTab === "akun" && currentUser.role === "admin" && (
-          <ManageAccountsPage
-            accounts={accounts}
-            onOpenAdd={() => setAccountModal({ isOpen: true, account: null })}
-            onOpenEdit={(acc) =>
-              setAccountModal({ isOpen: true, account: acc })
-            }
-            onOpenDelete={setDeletingAccount}
-          />
-        )}
-      </main>
+          {activeTab === "history" && (
+            <HistoryPage
+              deletedTransactions={deletedTransactions}
+              onRestoreTransaction={openRestoreModal}
+              onRestoreAll={openRestoreAllModal}
+              onPermanentDeleteTransaction={openPermanentDeleteModal}
+              onEmptyHistory={openEmptyHistoryModal}
+            />
+          )}
+
+          {activeTab === "akun" && currentUser.role === "admin" && (
+            <ManageAccountsPage
+              accounts={accounts}
+              onOpenAdd={() => setAccountModal({ isOpen: true, account: null })}
+              onOpenEdit={(acc) =>
+                setAccountModal({ isOpen: true, account: acc })
+              }
+              onOpenDelete={setDeletingAccount}
+            />
+          )}
+        </main>
+      </div>
 
       <EditTransactionModal
         transaction={editingTransaction}
         onClose={() => setEditingTransaction(null)}
         onSave={handleSaveEdit}
-        showToast={showToast}
       />
 
       <HapusTransactionModal
         isOpen={deleteModal.isOpen}
-        onClose={closeDeleteModal}
-        onConfirm={handleConfirmDelete}
         transaction={deleteModal.transaction}
         bulkCount={deleteModal.bulkCount}
         isPermanent={deleteModal.isPermanent}
+        onClose={closeDeleteModal}
+        onConfirm={handleConfirmDelete}
       />
 
-      <PemulihanTransactionModal
+      <RestoreTransactionModal
         isOpen={restoreModal.isOpen}
-        onClose={closeRestoreModal}
-        onConfirm={handleConfirmRestore}
         transaction={restoreModal.transaction}
         bulkCount={restoreModal.bulkCount}
+        onClose={closeRestoreModal}
+        onConfirm={handleConfirmRestore}
       />
 
-      <AccountFormModal
-        isOpen={accountModal.isOpen}
-        account={accountModal.account}
-        accounts={accounts}
-        onClose={() => setAccountModal({ isOpen: false, account: null })}
-        onSave={handleSaveAccount}
-        showToast={showToast}
-      />
+      {currentUser.role === "admin" && (
+        <>
+          <ManageAccountModal
+            isOpen={accountModal.isOpen}
+            account={accountModal.account}
+            accounts={accounts}
+            onClose={() => setAccountModal({ isOpen: false, account: null })}
+            onSave={handleSaveAccount}
+            showToast={showToast}
+          />
 
-      <DeleteAccountModal
-        account={deletingAccount}
-        onClose={() => setDeletingAccount(null)}
-        onConfirm={handleConfirmDeleteAccount}
-      />
+          <DeleteAccountModal
+            account={deletingAccount}
+            onClose={() => setDeletingAccount(null)}
+            onConfirm={handleConfirmDeleteAccount}
+          />
+        </>
+      )}
     </div>
   );
 }

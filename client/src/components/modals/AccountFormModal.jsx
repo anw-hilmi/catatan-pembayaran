@@ -7,7 +7,7 @@ function AccountFormBody({ account, accounts, onClose, onSave, showToast }) {
   const [role, setRole] = useState(account?.role || "guru");
   const [email, setEmail] = useState(account?.email || "");
   const [username, setUsername] = useState(account?.username || "");
-  const [password, setPassword] = useState(account?.password || "");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = (e) => {
@@ -15,8 +15,13 @@ function AccountFormBody({ account, accounts, onClose, onSave, showToast }) {
     const cleanEmail = email.trim().toLowerCase();
     const cleanUsername = username.trim();
 
-    if (!cleanEmail || !cleanUsername || !password.trim()) {
-      showToast("Email, username, dan sandi wajib diisi!", "error");
+    if (!cleanEmail || !cleanUsername || (!isEdit && !password.trim())) {
+      showToast(
+        isEdit
+          ? "Email dan username wajib diisi!"
+          : "Email, username, dan sandi wajib diisi!",
+        "error",
+      );
       return;
     }
 
@@ -153,12 +158,12 @@ function AccountFormBody({ account, accounts, onClose, onSave, showToast }) {
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-1.5">
-              Sandi
+              Sandi {isEdit && "(kosongkan jika tidak diubah)"}
             </label>
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}
-                required
+                required={!isEdit}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Masukkan sandi"

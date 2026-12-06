@@ -1,130 +1,102 @@
 import { useState } from "react";
-import {
-  FaShieldHalved,
-  FaLock,
-  FaEye,
-  FaEyeSlash,
-  FaFloppyDisk,
-  FaArrowLeft,
-} from "react-icons/fa6";
+import { LuLock, LuArrowLeft } from "react-icons/lu";
+import { authApi } from "../../utils/api";
 
 export default function ResetPasswordPage({
-  account,
-  onSavePassword,
+  email,
+  otp,
+  onSuccessReset,
   onBackToLogin,
   showToast,
 }) {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showNew, setShowNew] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  if (!account) return null;
-
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (newPassword.trim().length < 3) {
-      showToast("Sandi baru minimal 3 karakter!", "error");
+    if (newPassword.length < 3) {
+      showToast("Kata sandi minimal 3 karakter!", "error");
       return;
     }
     if (newPassword !== confirmPassword) {
-      showToast("Konfirmasi sandi tidak cocok!", "error");
+      showToast("Konfirmasi kata sandi tidak cocok!", "error");
       return;
     }
 
-    onSavePassword(account.id, newPassword.trim());
+    setLoading(true);
+    try {
+      await authApi.resetPassword(email, otp, newPassword);
+      onSuccessReset();
+    } catch (error) {
+      showToast(error.message, "error");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-canvas text-ink-primary flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-surface rounded-2xl border border-line p-6 sm:p-8 shadow-xs space-y-6">
-        <div className="text-center space-y-3">
-          <div className="w-14 h-14 rounded-2xl bg-brand-soft text-brand flex items-center justify-center mx-auto">
-            <FaShieldHalved className="text-2xl" />
-          </div>
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-brand block">
-              Langkah 2 dari 2
-            </span>
-            <h1 className="text-2xl font-extrabold text-ink-primary mt-0.5">
-              Buat Sandi Baru
-            </h1>
-            <p className="text-xs text-ink-secondary mt-1">
-              Atur ulang sandi untuk akun{" "}
-              <strong className="text-ink-primary">{account.username}</strong> (
-              {account.email})
-            </p>
-          </div>
-        </div>
+    <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-surface rounded-2xl border border-line p-6 sm:p-8 shadow-sm">
+        <button
+          type="button"
+          onClick={onBackToLogin}
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-secondary hover:text-ink-primary mb-5"
+        >
+          <LuArrowLeft className="w-4 h-4" />
+          <span>Kembali ke Login</span>
+        </button>
+
+        <h1 className="text-xl font-extrabold text-ink-primary">
+          Buat Kata Sandi Baru
+        </h1>
+        <p className="text-xs text-ink-secondary mt-1 mb-6">
+          Akun: <strong>{email}</strong>
+        </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-2">
-              Sandi Baru
+            <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-1.5">
+              Kata Sandi Baru
             </label>
             <div className="relative">
-              <FaLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted text-xs" />
+              <LuLock className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
-                type={showNew ? "text" : "password"}
-                required
+                type="password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Masukkan sandi baru"
-                className="w-full rounded-xl border border-line pl-10 pr-11 py-3 text-sm font-medium text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand"
+                placeholder="Minimal 3 karakter"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-line bg-surface text-sm text-ink-primary"
+                required
               />
-              <button
-                type="button"
-                onClick={() => setShowNew((prev) => !prev)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink-primary transition"
-                aria-label="Tampilkan atau sembunyikan sandi"
-              >
-                {showNew ? <FaEyeSlash /> : <FaEye />}
-              </button>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-2">
-              Konfirmasi Sandi Baru
+            <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-1.5">
+              Konfirmasi Kata Sandi Baru
             </label>
             <div className="relative">
-              <FaLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted text-xs" />
+              <LuLock className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
-                type={showConfirm ? "text" : "password"}
-                required
+                type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Ulangi sandi baru"
-                className="w-full rounded-xl border border-line pl-10 pr-11 py-3 text-sm font-medium text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand"
+                placeholder="Ulangi kata sandi baru"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-line bg-surface text-sm text-ink-primary"
+                required
               />
-              <button
-                type="button"
-                onClick={() => setShowConfirm((prev) => !prev)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink-primary transition"
-                aria-label="Tampilkan atau sembunyikan konfirmasi sandi"
-              >
-                {showConfirm ? <FaEyeSlash /> : <FaEye />}
-              </button>
             </div>
           </div>
 
           <button
             type="submit"
-            className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-brand hover:bg-brand-hover text-surface font-bold text-sm shadow-sm transition active:scale-95 mt-2"
+            disabled={loading}
+            className="w-full py-2.5 px-4 rounded-xl bg-brand text-surface font-bold text-sm hover:opacity-95 transition disabled:opacity-60"
           >
-            <FaFloppyDisk />
-            <span>Simpan Sandi & Masuk</span>
+            {loading ? "Menyimpan..." : "Simpan Kata Sandi Baru"}
           </button>
         </form>
-
-        <button
-          type="button"
-          onClick={onBackToLogin}
-          className="w-full inline-flex items-center justify-center gap-2 text-xs font-bold text-ink-secondary hover:text-ink-primary transition pt-1"
-        >
-          <FaArrowLeft />
-          <span>Batal & Kembali ke Login</span>
-        </button>
       </div>
     </div>
   );
