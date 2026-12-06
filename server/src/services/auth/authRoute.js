@@ -2,6 +2,10 @@ import { Router } from "express";
 import AuthController from "./authController.js";
 import validate from "../../middlewares/validateMiddleware.js";
 import {
+  loginRateLimitMiddleware,
+  otpRateLimitMiddleware,
+} from "../../middlewares/authRateLimitMiddleware.js";
+import {
   loginSchema,
   refreshTokenSchema,
   forgotPasswordSchema,
@@ -11,7 +15,12 @@ import {
 
 const router = Router();
 
-router.post("/login", validate(loginSchema), AuthController.login);
+router.post(
+  "/login",
+  validate(loginSchema),
+  loginRateLimitMiddleware,
+  AuthController.login,
+);
 router.put(
   "/refresh",
   validate(refreshTokenSchema),
@@ -23,10 +32,16 @@ router.post(
   validate(forgotPasswordSchema),
   AuthController.forgotPassword,
 );
-router.post("/verify-otp", validate(verifyOtpSchema), AuthController.verifyOtp);
+router.post(
+  "/verify-otp",
+  validate(verifyOtpSchema),
+  otpRateLimitMiddleware,
+  AuthController.verifyOtp,
+);
 router.post(
   "/reset-password",
   validate(resetPasswordSchema),
+  otpRateLimitMiddleware,
   AuthController.resetPassword,
 );
 

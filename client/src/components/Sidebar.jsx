@@ -8,10 +8,9 @@ import {
   FaXmark,
   FaRightFromBracket,
 } from "react-icons/fa6";
+import { NavLink } from "react-router-dom";
 
 export default function Sidebar({
-  activeTab,
-  setActiveTab,
   isOpen,
   setIsOpen,
   deletedCount = 0,
@@ -19,25 +18,29 @@ export default function Sidebar({
   currentUser,
 }) {
   const navItems = [
-    { id: "dashboard", label: "Dashboard Keuangan", icon: FaChartPie },
-    { id: "input", label: "Input Pembayaran", icon: FaCashRegister },
-    { id: "laporan", label: "Riwayat & Laporan", icon: FaFileInvoiceDollar },
     {
-      id: "history",
+      to: "/dashboard",
+      label: "Dashboard Keuangan",
+      icon: FaChartPie,
+      end: true,
+    },
+    { to: "/input", label: "Input Pembayaran", icon: FaCashRegister },
+    { to: "/catatan", label: "Catatan Pembayaran", icon: FaFileInvoiceDollar },
+    {
+      to: "/riwayat?status=deleted",
       label: "Riwayat Terhapus",
       icon: FaClockRotateLeft,
       badge: deletedCount,
     },
-    { id: "akun", label: "Kelola Akun", icon: FaUsers },
+    { to: "/akun", label: "Kelola Akun", icon: FaUsers },
   ];
 
-  const handleSelectTab = (id) => {
-    setActiveTab(id);
+  const handleSelectTab = () => {
     setIsOpen(false);
   };
 
   const visibleMenus = navItems.filter(
-    (item) => item.id !== "akun" || currentUser?.role === "admin",
+    (item) => item.to !== "/akun" || currentUser?.role === "admin",
   );
 
   return (
@@ -50,7 +53,7 @@ export default function Sidebar({
       )}
 
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-40 h-dvh w-72 max-w-[85vw] bg-surface border-r border-line flex flex-col transform transition-transform duration-200 ease-in-out ${
+        className={`fixed lg:sticky top-0 left-0 z-40 h-dvh w-72 max-w-[85vw] bg-surface border-r border-line flex flex-col transform transition-transform duration-200 ease-in-out print:hidden ${
           isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
       >
@@ -81,17 +84,19 @@ export default function Sidebar({
         <nav className="flex-1 overflow-y-auto p-4 space-y-1.5">
           {visibleMenus.map((item) => {
             const Icon = item.icon;
-            const isActive = activeTab === item.id;
             return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleSelectTab(item.id)}
-                className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-sm transition-all ${
-                  isActive
-                    ? "bg-brand-soft text-brand-ink font-semibold shadow-2xs"
-                    : "text-ink-secondary font-medium hover:bg-surface-subtle hover:text-ink-primary"
-                }`}
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                onClick={handleSelectTab}
+                className={({ isActive }) =>
+                  `w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-sm transition-all ${
+                    isActive
+                      ? "bg-brand-soft text-brand-ink font-semibold shadow-2xs"
+                      : "text-ink-secondary font-medium hover:bg-surface-subtle hover:text-ink-primary"
+                  }`
+                }
               >
                 <span className="flex items-center gap-3.5 min-w-0">
                   <Icon className="w-4 h-4 shrink-0" />
@@ -99,17 +104,11 @@ export default function Sidebar({
                 </span>
 
                 {item.badge > 0 && (
-                  <span
-                    className={`px-2 py-0.5 shrink-0 rounded-full text-[11px] font-bold ${
-                      isActive
-                        ? "bg-brand text-surface"
-                        : "bg-danger-soft text-danger-ink"
-                    }`}
-                  >
+                  <span className="px-2 py-0.5 shrink-0 rounded-full text-[11px] font-bold bg-danger-soft text-danger-ink">
                     {item.badge}
                   </span>
                 )}
-              </button>
+              </NavLink>
             );
           })}
         </nav>

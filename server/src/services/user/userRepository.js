@@ -20,7 +20,19 @@ const UserRepository = {
   async updateCredentials(id, { email, username, hashedPassword }) {
     if (hashedPassword) {
       const result = await pool.query(
-        "UPDATE users SET email = $1, username = $2, password = $3 WHERE id = $4 RETURNING id, role, email, username",
+        `WITH updated AS (
+           UPDATE users SET email = $1, username = $2, password = $3
+           WHERE id = $4
+           RETURNING id, role, email, username
+         ),
+         revoked AS (
+           DELETE FROM authentications
+           WHERE user_id IN (SELECT id FROM updated)
+           RETURNING user_id
+         )
+         SELECT updated.*
+         FROM updated
+         CROSS JOIN (SELECT COUNT(*) FROM revoked) AS revoked_sessions`,
         [email, username, hashedPassword, id],
       );
       return result.rows[0];

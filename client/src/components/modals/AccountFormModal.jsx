@@ -25,6 +25,11 @@ function AccountFormBody({ account, accounts, onClose, onSave, showToast }) {
       return;
     }
 
+    if (password.trim() && password.trim().length < 8) {
+      showToast("Sandi minimal 8 karakter!", "error");
+      return;
+    }
+
     const isEmailUsed = accounts.some(
       (acc) => acc.email.toLowerCase() === cleanEmail && acc.id !== account?.id,
     );
@@ -44,7 +49,7 @@ function AccountFormBody({ account, accounts, onClose, onSave, showToast }) {
     }
 
     onSave({
-      id: account?.id || `acc-${Date.now()}`,
+      ...(account?.id ? { id: account.id } : {}),
       role,
       email: cleanEmail,
       username: cleanUsername,
@@ -165,8 +170,10 @@ function AccountFormBody({ account, accounts, onClose, onSave, showToast }) {
                 type={showPassword ? "text" : "password"}
                 required={!isEdit}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Masukkan sandi"
+                onChange={(e) => setPassword(e.target.value.slice(0, 40))}
+                minLength={8}
+                maxLength={40}
+                placeholder="8–40 karakter"
                 className="w-full rounded-xl border border-line px-3.5 pr-10 py-2.5 text-sm text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand"
               />
               <button

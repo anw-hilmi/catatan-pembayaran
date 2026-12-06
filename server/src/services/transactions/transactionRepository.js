@@ -7,11 +7,11 @@ const mapRow = (row) => ({
   unit: row.unit,
   studentName: row.student_name,
   studentClass: row.student_class,
-  payerName: row.payer_name,
+  month: row.month,
   category: row.category,
   amount: Number(row.amount),
   date: row.date,
-  note: row.note || "",
+  note: row.note,
   deletedAt: row.deleted_at,
   createdAt: row.created_at,
 });
@@ -39,7 +39,7 @@ const TransactionRepository = {
       params.push(`%${search}%`);
       const idx = params.length;
       conditions.push(
-        `(student_name ILIKE $${idx} OR student_class ILIKE $${idx} OR payer_name ILIKE $${idx} OR category ILIKE $${idx} OR note ILIKE $${idx})`,
+        `(student_name ILIKE $${idx} OR student_class ILIKE $${idx} OR month ILIKE $${idx} OR category ILIKE $${idx} OR note ILIKE $${idx})`,
       );
     }
 
@@ -64,7 +64,7 @@ const TransactionRepository = {
     const result = await pool.query(
       `INSERT INTO transactions (
         id, receipt_no, academic_year, unit, student_name, student_class,
-        payer_name, category, amount, date, note
+        month, category, amount, date, note
       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
       RETURNING *`,
       [
@@ -74,11 +74,11 @@ const TransactionRepository = {
         data.unit,
         data.studentName,
         data.studentClass,
-        data.payerName,
+        data.month,
         data.category,
         data.amount,
         data.date,
-        data.note || data.category,
+        data.note,
       ],
     );
     return mapRow(result.rows[0]);
@@ -91,7 +91,7 @@ const TransactionRepository = {
         unit = $2,
         student_name = $3,
         student_class = $4,
-        payer_name = $5,
+        month = $5,
         category = $6,
         amount = $7,
         date = $8,
@@ -103,11 +103,11 @@ const TransactionRepository = {
         data.unit,
         data.studentName,
         data.studentClass,
-        data.payerName,
+        data.month,
         data.category,
         data.amount,
         data.date,
-        data.note || data.category,
+        data.note,
         id,
       ],
     );
@@ -142,6 +142,13 @@ const TransactionRepository = {
 
   async emptyTrash() {
     await pool.query("DELETE FROM transactions WHERE deleted_at IS NOT NULL");
+  },
+
+  async deleteExpiredSoftDeleted() {
+    const result = await pool.query(
+      "DELETE FROM transactions WHERE deleted_at < NOW() - INTERVAL '30 days'",
+    );
+    return result.rowCount;
   },
 };
 

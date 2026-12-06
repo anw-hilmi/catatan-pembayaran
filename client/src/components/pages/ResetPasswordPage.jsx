@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { LuLock, LuArrowLeft } from "react-icons/lu";
 import { authApi } from "../../utils/api";
+import { clearPasswordResetRequest } from "../../utils/passwordResetRequest";
 
 export default function ResetPasswordPage({
   email,
@@ -15,8 +16,8 @@ export default function ResetPasswordPage({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (newPassword.length < 3) {
-      showToast("Kata sandi minimal 3 karakter!", "error");
+    if (newPassword.length < 8 || !newPassword.trim()) {
+      showToast("Kata sandi minimal 8 karakter!", "error");
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -27,6 +28,7 @@ export default function ResetPasswordPage({
     setLoading(true);
     try {
       await authApi.resetPassword(email, otp, newPassword);
+      clearPasswordResetRequest();
       onSuccessReset();
     } catch (error) {
       showToast(error.message, "error");
@@ -35,12 +37,17 @@ export default function ResetPasswordPage({
     }
   };
 
+  const handleBackToLogin = () => {
+    clearPasswordResetRequest();
+    onBackToLogin();
+  };
+
   return (
     <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-surface rounded-2xl border border-line p-6 sm:p-8 shadow-sm">
         <button
           type="button"
-          onClick={onBackToLogin}
+          onClick={handleBackToLogin}
           className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-secondary hover:text-ink-primary mb-5"
         >
           <LuArrowLeft className="w-4 h-4" />
@@ -64,8 +71,10 @@ export default function ResetPasswordPage({
               <input
                 type="password"
                 value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Minimal 3 karakter"
+                onChange={(e) => setNewPassword(e.target.value.slice(0, 40))}
+                minLength={8}
+                maxLength={40}
+                placeholder="8–40 karakter"
                 className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-line bg-surface text-sm text-ink-primary"
                 required
               />

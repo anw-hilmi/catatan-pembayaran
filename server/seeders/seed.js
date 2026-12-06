@@ -2,31 +2,54 @@ import bcrypt from "bcrypt";
 import pool from "../src/config/database.js";
 
 const seed = async () => {
-  const hashedPassword = await bcrypt.hash("123", 10);
-
   const users = [
-    ["acc-1", "admin", "admin@sekolah.sch.id", "admin", hashedPassword],
+    [
+      "acc-1",
+      "admin",
+      "admin@sekolah.sch.id",
+      "admin",
+      process.env.SEED_ADMIN_PASSWORD,
+    ],
     [
       "acc-2",
       "bendahara",
       "bendahara@sekolah.sch.id",
       "bendahara",
-      hashedPassword,
+      process.env.SEED_BENDAHARA_PASSWORD,
     ],
-    ["acc-3", "guru", "guru@sekolah.sch.id", "guru", hashedPassword],
+    [
+      "acc-3",
+      "guru",
+      "guru@sekolah.sch.id",
+      "guru",
+      process.env.SEED_GURU_PASSWORD,
+    ],
   ];
 
-  for (const user of users) {
-    await pool.query(
-      `INSERT INTO users (id, role, email, username, password)
-       VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (email) DO NOTHING`,
-      user,
-    );
-  }
+  try {
+    for (const [id, role, email, username, password] of users) {
+      if (!password || password.length < 8 || !password.trim()) {
+        throw new Error(
+          `SEED_${role.toUpperCase()}_PASSWORD wajib diisi minimal 8 karakter`,
+        );
+      }
 
-  console.log("Seeder akun berhasil dijalankan.");
-  await pool.end();
+      const hashedPassword = await bcrypt.hash(password, 10);
+      await pool.query(
+        `INSERT INTO users (id, role, email, username, password)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (email) DO NOTHING`,
+        [id, role, email, username, hashedPassword],
+      );
+    }
+
+    console.log("Seeder akun berhasil dijalankan.");
+  } catch (error) {
+    console.error("Seeder akun gagal:", error.message);
+    process.exitCode = 1;
+  } finally {
+    await pool.end();
+  }
 };
 
 seed();

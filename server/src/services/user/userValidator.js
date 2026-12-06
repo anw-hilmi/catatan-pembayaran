@@ -1,4 +1,5 @@
 import Joi from "joi";
+import passwordSchema from "../auth/passwordSchema.js";
 
 export const updateProfileSchema = Joi.object({
   email: Joi.string().email().required().messages({
@@ -9,5 +10,5 @@ export const updateProfileSchema = Joi.object({
     "string.min": "Username minimal 3 karakter",
     "any.required": "Username wajib diisi",
   }),
-  password: Joi.string().min(3).allow("", null).optional(),
+  password: passwordSchema.allow("", null).optional(),
 });

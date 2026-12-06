@@ -2,6 +2,7 @@ import crypto from "crypto";
 import TransactionRepository from "./transactionRepository.js";
 import NotFoundError from "../../exceptions/notFoundError.js";
 import response from "../../utils/response.js";
+import AuthRateLimitRepository from "../auth/authRateLimitRepository.js";
 
 const TransactionController = {
   async getTransactions(req, res, next) {
@@ -109,6 +110,21 @@ const TransactionController = {
     try {
       await TransactionRepository.emptyTrash();
       return response(res, 200, "Semua riwayat terhapus dikosongkan", null);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async cleanupExpiredTransactions(req, res, next) {
+    try {
+      const [deletedCount, expiredLoginBuckets] = await Promise.all([
+        TransactionRepository.deleteExpiredSoftDeleted(),
+        AuthRateLimitRepository.clearExpired(15 * 60 * 1000),
+      ]);
+      return response(res, 200, "Pembersihan transaksi selesai", {
+        deletedCount,
+        expiredLoginBuckets,
+      });
     } catch (error) {
       next(error);
     }

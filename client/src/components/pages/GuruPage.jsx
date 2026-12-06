@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   FaSchoolFlag,
   FaPenToSquare,
@@ -17,6 +17,13 @@ import PageHeader from "../PageHeader";
 import { StatCard } from "../SummaryCards";
 import FilterBar from "../FilterBar";
 import Tabel, { Td } from "../Tabel";
+import { transactionApi } from "../../utils/api";
+import useUrlFilters from "../../hooks/useUrlFilters";
+import {
+  DATA_CACHE_KEYS,
+  fetchCachedData,
+  getCachedData,
+} from "../../utils/dataCache";
 
 function GuruAccountForm({ currentUser, onClose, onSave, showToast }) {
   const [email, setEmail] = useState(currentUser?.email || "");
@@ -36,20 +43,20 @@ function GuruAccountForm({ currentUser, onClose, onSave, showToast }) {
       return;
     }
 
-    if (cleanPassword && cleanPassword.length < 3) {
-      showToast("Sandi baru minimal 3 karakter!", "error");
+    if (cleanPassword && cleanPassword.length < 8) {
+      showToast("Sandi baru minimal 8 karakter!", "error");
       return;
     }
 
     setSaving(true);
     try {
-      await onSave({
+      const saved = await onSave({
         id: currentUser.id,
         email: cleanEmail,
         username: cleanUsername,
         password: cleanPassword,
       });
-      onClose();
+      if (saved) onClose();
     } finally {
       setSaving(false);
     }
@@ -117,8 +124,10 @@ function GuruAccountForm({ currentUser, onClose, onSave, showToast }) {
               <input
                 type={showPassword ? "text" : "password"}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Masukkan sandi baru"
+                onChange={(e) => setPassword(e.target.value.slice(0, 40))}
+                minLength={8}
+                maxLength={40}
+                placeholder="Masukkan sandi baru (8–40 karakter)"
                 className="w-full rounded-xl border border-line px-3.5 pr-10 py-2.5 text-sm text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand"
               />
               <button
@@ -158,15 +167,43 @@ function GuruAccountForm({ currentUser, onClose, onSave, showToast }) {
 
 export default function GuruPage({
   currentUser,
-  transactions = [],
   onUpdateAccount,
   onLogout,
   showToast,
 }) {
-  const [categoryFilter, setCategoryFilter] = useState("ALL");
-  const [search, setSearch] = useState("");
-  const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
-  const [yearFilter, setYearFilter] = useState("ALL");
+  const { searchParams, updateFilters } = useUrlFilters();
+  const [transactions, setTransactions] = useState(
+    () => getCachedData(DATA_CACHE_KEYS.guruTransactions) ?? [],
+  );
+  const categoryFilter = searchParams.get("kategori") || "ALL";
+  const search = searchParams.get("search") || "";
+  const yearFilter = searchParams.get("tahun") || "ALL";
+  const isAccountModalOpen = searchParams.get("akun") === "kelola";
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadTransactions = async () => {
+      try {
+        const data = await fetchCachedData(
+          DATA_CACHE_KEYS.guruTransactions,
+          transactionApi.getAll,
+        );
+        if (isMounted) {
+          setTransactions(
+            getCachedData(DATA_CACHE_KEYS.guruTransactions) ?? data ?? [],
+          );
+        }
+      } catch (error) {
+        if (isMounted) showToast(error.message, "error");
+      }
+    };
+
+    loadTransactions();
+    return () => {
+      isMounted = false;
+    };
+  }, [showToast]);
 
   const miTransactions = useMemo(
     () =>
@@ -200,7 +237,7 @@ export default function GuruPage({
       const matchQuery =
         (t.studentName || "").toLowerCase().includes(q) ||
         (t.studentClass || "").toLowerCase().includes(q) ||
-        (t.payerName || "").toLowerCase().includes(q) ||
+        (t.month || "").toLowerCase().includes(q) ||
         (t.category || "").toLowerCase().includes(q) ||
         (t.note || "").toLowerCase().includes(q);
 
@@ -242,10 +279,10 @@ export default function GuruPage({
       <main className="flex-1 max-w-7xl mx-auto w-full p-4 sm:p-6 lg:p-8 space-y-6">
         <PageHeader
           title="Data Keuangan Unit MI"
-          subtitle="Pantau ringkasan kas masuk dan riwayat pembayaran siswa Madrasah Ibtidaiyah (MI)."
+          subtitle="Pantau ringkasan kas masuk pembayaran siswa Madrasah Ibtidaiyah (MI)."
           actionLabel="Kelola Akun"
           actionIcon={FaPenToSquare}
-          onAction={() => setIsAccountModalOpen(true)}
+          onAction={() => updateFilters({ akun: "kelola" })}
           actionVariant="brand"
         />
 
@@ -278,7 +315,7 @@ export default function GuruPage({
             {
               label: "Tahun Ajaran",
               value: yearFilter,
-              onChange: setYearFilter,
+              onChange: (value) => updateFilters({ tahun: value }),
               options: [
                 { value: "ALL", label: "Semua Tahun Ajaran" },
                 ...ACADEMIC_YEARS.map((yr) => ({ value: yr, label: yr })),
@@ -287,7 +324,7 @@ export default function GuruPage({
             {
               label: "Kategori Pembayaran",
               value: categoryFilter,
-              onChange: setCategoryFilter,
+              onChange: (value) => updateFilters({ kategori: value }),
               options: [
                 { value: "ALL", label: "Semua Kategori" },
                 ...UNIT_CATEGORIES.MI.map((cat) => ({
@@ -298,8 +335,8 @@ export default function GuruPage({
             },
           ]}
           search={search}
-          onSearchChange={setSearch}
-          searchPlaceholder="Cari nama siswa, kelas, pembayar, atau keterangan..."
+          onSearchChange={(value) => updateFilters({ search: value })}
+          searchPlaceholder="Cari nama siswa, kelas, bulan, atau keterangan..."
         />
 
         <Tabel
@@ -308,7 +345,7 @@ export default function GuruPage({
             "Tahun Ajaran",
             "Siswa",
             "Kelas",
-            "Pembayar",
+            "Bulan",
             "Kategori",
             "Keterangan",
             "Nominal",
@@ -333,7 +370,7 @@ export default function GuruPage({
             details: [
               { label: "Tanggal", value: formatTanggalIndo(trx.date) },
               { label: "Kelas", value: trx.studentClass || "-" },
-              { label: "Nama Pembayar", value: trx.payerName || "-" },
+              { label: "Bulan", value: trx.month || "-" },
               { label: "Keterangan", value: trx.note || "-" },
             ],
           })}
@@ -351,7 +388,7 @@ export default function GuruPage({
               <Td className="font-medium text-ink-secondary">
                 {trx.studentClass || "-"}
               </Td>
-              <Td className="text-ink-secondary">{trx.payerName || "-"}</Td>
+              <Td className="text-ink-secondary">{trx.month || "-"}</Td>
               <Td>
                 <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-mi-soft text-mi-ink">
                   {trx.category}
@@ -372,7 +409,7 @@ export default function GuruPage({
         <GuruAccountForm
           key={currentUser?.id}
           currentUser={currentUser}
-          onClose={() => setIsAccountModalOpen(false)}
+          onClose={() => updateFilters({ akun: null })}
           onSave={onUpdateAccount}
           showToast={showToast}
         />

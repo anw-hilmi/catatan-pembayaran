@@ -5,18 +5,12 @@ import response from "../utils/response.js";
 async function authenticateMiddleware(req, res, next) {
   const token = req.headers.authorization;
 
-  if (token && token.indexOf("Bearer ") !== -1) {
+  if (token?.startsWith("Bearer ")) {
     try {
-      const user = await TokenManager.verify(
-        token.split("Bearer ")[1],
-
-        process.env.ACCESS_TOKEN_KEY,
-      );
-
-      req.user = user;
-
+      req.user = TokenManager.verifyAccessToken(token.slice(7));
       return next();
     } catch (error) {
+      if (error.statusCode !== 401) return next(error);
       return response(res, 401, error.message, null);
     }
   }

@@ -1,11 +1,13 @@
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import { ACADEMIC_YEARS } from "../../constants/schoolConfig";
 import PageHeader from "../PageHeader";
 import SummaryCards from "../SummaryCards";
 import UnitBreakdown from "../UnitBreakdown";
+import useUrlFilters from "../../hooks/useUrlFilters";
 
 export default function DashboardPage({ transactions = [] }) {
-  const [yearFilter, setYearFilter] = useState("ALL");
+  const { searchParams, updateFilters } = useUrlFilters();
+  const yearFilter = searchParams.get("tahun") || "ALL";
 
   const filteredTransactions = useMemo(() => {
     if (yearFilter === "ALL") return transactions;
@@ -41,7 +43,7 @@ export default function DashboardPage({ transactions = [] }) {
           </label>
           <select
             value={yearFilter}
-            onChange={(e) => setYearFilter(e.target.value)}
+            onChange={(e) => updateFilters({ tahun: e.target.value })}
             className="w-full rounded-xl border border-line px-3.5 py-2.5 text-sm font-semibold text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand"
           >
             <option value="ALL">Semua Tahun Ajaran</option>

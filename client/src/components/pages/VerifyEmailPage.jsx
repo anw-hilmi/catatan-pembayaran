@@ -1,27 +1,64 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LuMail, LuKeyRound, LuArrowLeft } from "react-icons/lu";
 import { authApi } from "../../utils/api";
+import {
+  clearPasswordResetRequest,
+  loadPasswordResetRequest,
+  savePasswordResetRequest,
+} from "../../utils/passwordResetRequest";
 
 export default function VerifyEmailPage({
   onVerified,
   onBackToLogin,
   showToast,
 }) {
-  const [email, setEmail] = useState("");
+  const [request, setRequest] = useState(loadPasswordResetRequest);
   const [otp, setOtp] = useState("");
-  const [otpSent, setOtpSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const email = request.email;
+  const otpSent = request.requestedAt > 0;
+  const resendCooldown = request.resendCooldown;
+
+  useEffect(() => {
+    if (!request.requestedAt) return undefined;
+    const requestedAt = request.requestedAt;
+    const timer = setInterval(() => {
+      const cooldown = Math.max(
+        0,
+        Math.ceil((requestedAt + 60_000 - Date.now()) / 1000),
+      );
+      setRequest((current) =>
+        current.requestedAt === requestedAt
+          ? { ...current, resendCooldown: cooldown }
+          : current,
+      );
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [request.requestedAt]);
+
+  const handleBackToLogin = () => {
+    clearPasswordResetRequest();
+    onBackToLogin();
+  };
 
   const handleSendOtp = async (e) => {
-    e.preventDefault();
-    if (!email.trim()) return;
+    e?.preventDefault();
+    const cleanEmail = email.trim();
+    if (!cleanEmail) return;
 
     setLoading(true);
     try {
-      await authApi.forgotPassword(email.trim());
-      setOtpSent(true);
+      await authApi.forgotPassword(cleanEmail);
+      const requestedAt = Date.now();
+      savePasswordResetRequest(cleanEmail, requestedAt);
+      setRequest({
+        email: cleanEmail,
+        requestedAt,
+        resendCooldown: 60,
+      });
+      setOtp("");
       showToast(
-        "Jika email terdaftar, kode OTP 6 digit telah dikirim ke email Anda.",
+        "Jika email terdaftar, kode OTP akan dikirim jika permintaan memenuhi batas pengiriman.",
       );
     } catch (error) {
       showToast(error.message, "error");
@@ -48,12 +85,16 @@ export default function VerifyEmailPage({
     }
   };
 
+  const handleEmailChange = (value) => {
+    setRequest((current) => ({ ...current, email: value }));
+  };
+
   return (
     <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-surface rounded-2xl border border-line p-6 sm:p-8 shadow-sm">
         <button
           type="button"
-          onClick={onBackToLogin}
+          onClick={handleBackToLogin}
           className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-secondary hover:text-ink-primary mb-5"
         >
           <LuArrowLeft className="w-4 h-4" />
@@ -81,7 +122,7 @@ export default function VerifyEmailPage({
                 type="email"
                 value={email}
                 disabled={otpSent}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => handleEmailChange(e.target.value)}
                 placeholder="nama@sekolah.sch.id"
                 className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-line bg-surface text-sm text-ink-primary disabled:opacity-60"
                 required
@@ -98,6 +139,8 @@ export default function VerifyEmailPage({
                 <LuKeyRound className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
                   maxLength={6}
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
@@ -120,6 +163,18 @@ export default function VerifyEmailPage({
                 ? "Verifikasi Kode OTP"
                 : "Kirim Kode OTP"}
           </button>
+          {otpSent && (
+            <button
+              type="button"
+              onClick={handleSendOtp}
+              disabled={loading || resendCooldown > 0}
+              className="w-full py-2.5 px-4 rounded-xl border border-line text-ink-secondary font-semibold text-sm hover:bg-surface-subtle transition disabled:opacity-60"
+            >
+              {resendCooldown > 0
+                ? `Kirim ulang kode OTP dalam ${resendCooldown} detik`
+                : "Kirim ulang kode OTP"}
+            </button>
+          )}
         </form>
       </div>
     </div>

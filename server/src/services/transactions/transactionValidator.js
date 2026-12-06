@@ -8,15 +8,36 @@ export const transactionPayloadSchema = Joi.object({
     "any.only": "Unit harus MI atau TK",
     "any.required": "Unit wajib diisi",
   }),
-  studentName: Joi.string().trim().required().messages({
-    "any.required": "Nama siswa wajib diisi",
+  studentName: Joi.string().trim().max(30).required().messages({
+    "any.required": "Nama wajib diisi",
+    "string.empty": "Nama wajib diisi",
+    "string.max": "Nama maksimal 30 karakter",
   }),
-  studentClass: Joi.string().trim().required().messages({
+  studentClass: Joi.string().trim().max(4).required().messages({
     "any.required": "Kelas wajib diisi",
+    "string.empty": "Kelas wajib diisi",
+    "string.max": "Kelas maksimal 4 karakter",
   }),
-  payerName: Joi.string().trim().required().messages({
-    "any.required": "Nama pembayar wajib diisi",
-  }),
+  month: Joi.string()
+    .valid(
+      "Juli",
+      "Agustus",
+      "September",
+      "Oktober",
+      "November",
+      "Desember",
+      "Januari",
+      "Februari",
+      "Maret",
+      "April",
+      "Mei",
+      "Juni",
+    )
+    .required()
+    .messages({
+      "any.only": "Bulan pembayaran tidak valid",
+      "any.required": "Bulan wajib diisi",
+    }),
   category: Joi.string().trim().required().messages({
     "any.required": "Kategori pembayaran wajib diisi",
   }),
@@ -27,7 +48,9 @@ export const transactionPayloadSchema = Joi.object({
   date: Joi.string().required().messages({
     "any.required": "Tanggal transaksi wajib diisi",
   }),
-  note: Joi.string().allow("", null).optional(),
+  note: Joi.string().trim().required().messages({
+    "any.required": "Keterangan wajib diisi",
+  }),
 });
 
 export const transactionQuerySchema = Joi.object({

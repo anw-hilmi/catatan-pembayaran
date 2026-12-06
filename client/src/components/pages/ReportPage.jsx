@@ -1,10 +1,11 @@
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import { FaFileCsv, FaPenToSquare, FaTrashCan } from "react-icons/fa6";
 import { UNIT_CATEGORIES, ACADEMIC_YEARS } from "../../constants/schoolConfig";
 import { formatRupiah, formatTanggalIndo } from "../../utils/formatters";
 import PageHeader from "../PageHeader";
 import FilterBar from "../FilterBar";
 import Tabel, { Td } from "../Tabel";
+import useUrlFilters from "../../hooks/useUrlFilters";
 
 export default function ReportPage({
   transactions = [],
@@ -12,14 +13,14 @@ export default function ReportPage({
   onDeleteTransaction,
   showToast,
 }) {
-  const [yearFilter, setYearFilter] = useState("ALL");
-  const [unitFilter, setUnitFilter] = useState("ALL");
-  const [categoryFilter, setCategoryFilter] = useState("ALL");
-  const [search, setSearch] = useState("");
+  const { searchParams, updateFilters } = useUrlFilters();
+  const yearFilter = searchParams.get("tahun") || "ALL";
+  const unitFilter = searchParams.get("unit") || "ALL";
+  const categoryFilter = searchParams.get("kategori") || "ALL";
+  const search = searchParams.get("search") || "";
 
   const handleUnitChange = (val) => {
-    setUnitFilter(val);
-    setCategoryFilter("ALL");
+    updateFilters({ unit: val, kategori: "ALL" });
   };
 
   const availableCategories = useMemo(() => {
@@ -33,7 +34,7 @@ export default function ReportPage({
     return [...transactions].reverse().filter((t) => {
       const studentName = t.studentName || "";
       const studentClass = t.studentClass || "";
-      const payerName = t.payerName || "";
+      const month = t.month || "";
       const category = t.category || "";
       const note = t.note || "";
 
@@ -44,7 +45,7 @@ export default function ReportPage({
       const matchQuery =
         studentName.toLowerCase().includes(q) ||
         studentClass.toLowerCase().includes(q) ||
-        payerName.toLowerCase().includes(q) ||
+        month.toLowerCase().includes(q) ||
         category.toLowerCase().includes(q) ||
         note.toLowerCase().includes(q);
 
@@ -64,7 +65,7 @@ export default function ReportPage({
       "Unit",
       "Nama Siswa",
       "Kelas",
-      "Nama Pembayar",
+      "Bulan",
       "Kategori",
       "Nominal",
       "Keterangan",
@@ -76,7 +77,7 @@ export default function ReportPage({
         t.unit,
         `"${t.studentName || "-"}"`,
         `"${t.studentClass || "-"}"`,
-        `"${t.payerName || "-"}"`,
+        `"${t.month || "-"}"`,
         `"${t.category}"`,
         t.amount,
         `"${t.note || ""}"`,
@@ -100,7 +101,7 @@ export default function ReportPage({
   return (
     <section className="space-y-6">
       <PageHeader
-        title="Riwayat & Laporan Keuangan"
+        title="Catatan Pembayaran"
         subtitle="Filter transaksi berdasarkan tahun ajaran, unit, kategori, atau unduh laporan CSV."
         actionLabel="Unduh Laporan (CSV)"
         actionIcon={FaFileCsv}
@@ -113,7 +114,7 @@ export default function ReportPage({
           {
             label: "Tahun Ajaran",
             value: yearFilter,
-            onChange: setYearFilter,
+            onChange: (value) => updateFilters({ tahun: value }),
             options: [
               { value: "ALL", label: "Semua Tahun Ajaran" },
               ...ACADEMIC_YEARS.map((yr) => ({ value: yr, label: yr })),
@@ -132,7 +133,7 @@ export default function ReportPage({
           {
             label: "Kategori Pembayaran",
             value: categoryFilter,
-            onChange: setCategoryFilter,
+            onChange: (value) => updateFilters({ kategori: value }),
             options: [
               { value: "ALL", label: "Semua Kategori" },
               ...availableCategories.map((cat) => ({ value: cat, label: cat })),
@@ -140,8 +141,8 @@ export default function ReportPage({
           },
         ]}
         search={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="Cari nama siswa, kelas, pembayar, atau keterangan..."
+        onSearchChange={(value) => updateFilters({ search: value })}
+        searchPlaceholder="Cari nama siswa, kelas, bulan, atau keterangan..."
       />
 
       <Tabel
@@ -151,7 +152,7 @@ export default function ReportPage({
           "Unit",
           "Siswa",
           "Kelas",
-          "Pembayar",
+          "Bulan",
           "Kategori",
           "Keterangan",
           "Nominal",
@@ -184,7 +185,7 @@ export default function ReportPage({
               { label: "Tanggal", value: formatTanggalIndo(trx.date) },
               { label: "Tahun Ajaran", value: trx.academicYear || "-" },
               { label: "Kelas", value: trx.studentClass || "-" },
-              { label: "Nama Pembayar", value: trx.payerName || "-" },
+              { label: "Bulan", value: trx.month || "-" },
               { label: "Keterangan", value: trx.note || "-" },
               {
                 label: "Aksi",
@@ -235,7 +236,7 @@ export default function ReportPage({
               <Td className="font-medium text-ink-secondary">
                 {trx.studentClass || "-"}
               </Td>
-              <Td className="text-ink-secondary">{trx.payerName || "-"}</Td>
+              <Td className="text-ink-secondary">{trx.month || "-"}</Td>
               <Td className="font-semibold text-ink-primary">{trx.category}</Td>
               <Td className="text-xs text-ink-muted truncate max-w-[200px]">
                 {trx.note || "-"}

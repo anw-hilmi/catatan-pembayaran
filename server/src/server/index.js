@@ -5,14 +5,16 @@ import ErrorHandler from "../middlewares/errorMiddleware.js";
 import response from "../utils/response.js";
 
 const app = express();
+app.set("trust proxy", 1);
 
 app.use(
   cors({
     origin: process.env.FRONTEND_URL || "*",
     credentials: true,
+    exposedHeaders: ["Retry-After"],
   }),
 );
-app.use(express.json());
+app.use(express.json({ limit: "100kb" }));
 
 app.get("/", (req, res) => {
   return response(res, 200, "SIMKEU MI & TK API Ready", null);

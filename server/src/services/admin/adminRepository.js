@@ -43,7 +43,19 @@ const AdminRepository = {
   async update(id, { role, email, username, hashedPassword }) {
     if (hashedPassword) {
       const result = await pool.query(
-        "UPDATE users SET role = $1, email = $2, username = $3, password = $4 WHERE id = $5 RETURNING id, role, email, username, created_at",
+        `WITH updated AS (
+           UPDATE users SET role = $1, email = $2, username = $3, password = $4
+           WHERE id = $5
+           RETURNING id, role, email, username, created_at
+         ),
+         revoked AS (
+           DELETE FROM authentications
+           WHERE user_id IN (SELECT id FROM updated)
+           RETURNING user_id
+         )
+         SELECT updated.*
+         FROM updated
+         CROSS JOIN (SELECT COUNT(*) FROM revoked) AS revoked_sessions`,
         [role, email, username, hashedPassword, id],
       );
       return result.rows[0];

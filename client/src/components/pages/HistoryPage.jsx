@@ -1,10 +1,11 @@
-import { useState, useMemo } from "react";
+import { useMemo, useEffect } from "react";
 import { FaRotateLeft, FaTrashCan } from "react-icons/fa6";
 import { ACADEMIC_YEARS } from "../../constants/schoolConfig";
 import { formatRupiah, formatTanggalIndo } from "../../utils/formatters";
 import PageHeader from "../PageHeader";
 import FilterBar from "../FilterBar";
 import Tabel, { Td } from "../Tabel";
+import useUrlFilters from "../../hooks/useUrlFilters";
 
 export default function HistoryPage({
   deletedTransactions = [],
@@ -13,9 +14,15 @@ export default function HistoryPage({
   onRestoreAll,
   onEmptyHistory,
 }) {
-  const [yearFilter, setYearFilter] = useState("ALL");
-  const [unitFilter, setUnitFilter] = useState("ALL");
-  const [search, setSearch] = useState("");
+  const { searchParams, updateFilters } = useUrlFilters();
+  const yearFilter = searchParams.get("tahun") || "ALL";
+  const unitFilter = searchParams.get("unit") || "ALL";
+  const search = searchParams.get("search") || "";
+
+  useEffect(() => {
+    if (searchParams.get("status") === "deleted") return;
+    updateFilters({ status: "deleted" });
+  }, [searchParams, updateFilters]);
 
   const filteredDeleted = useMemo(() => {
     const q = search.toLowerCase();
@@ -25,7 +32,7 @@ export default function HistoryPage({
       const matchQuery =
         (t.studentName || "").toLowerCase().includes(q) ||
         (t.studentClass || "").toLowerCase().includes(q) ||
-        (t.payerName || "").toLowerCase().includes(q) ||
+        (t.month || "").toLowerCase().includes(q) ||
         (t.category || "").toLowerCase().includes(q) ||
         (t.note || "").toLowerCase().includes(q);
       return matchYear && matchUnit && matchQuery;
@@ -59,7 +66,7 @@ export default function HistoryPage({
           {
             label: "Tahun Ajaran",
             value: yearFilter,
-            onChange: setYearFilter,
+            onChange: (value) => updateFilters({ tahun: value }),
             options: [
               { value: "ALL", label: "Semua Tahun Ajaran" },
               ...ACADEMIC_YEARS.map((yr) => ({ value: yr, label: yr })),
@@ -68,7 +75,7 @@ export default function HistoryPage({
           {
             label: "Unit Sekolah",
             value: unitFilter,
-            onChange: setUnitFilter,
+            onChange: (value) => updateFilters({ unit: value }),
             options: [
               { value: "ALL", label: "Semua Unit (MI & TK)" },
               { value: "MI", label: "Unit MI Saja" },
@@ -77,7 +84,7 @@ export default function HistoryPage({
           },
         ]}
         search={search}
-        onSearchChange={setSearch}
+        onSearchChange={(value) => updateFilters({ search: value })}
         searchPlaceholder="Cari transaksi terhapus..."
       />
 
@@ -88,7 +95,7 @@ export default function HistoryPage({
           "Unit",
           "Siswa",
           "Kelas",
-          "Pembayar",
+          "Bulan",
           "Kategori",
           "Keterangan",
           "Nominal",
@@ -121,7 +128,7 @@ export default function HistoryPage({
               { label: "Tanggal", value: formatTanggalIndo(trx.date) },
               { label: "Tahun Ajaran", value: trx.academicYear || "-" },
               { label: "Kelas", value: trx.studentClass || "-" },
-              { label: "Nama Pembayar", value: trx.payerName || "-" },
+              { label: "Bulan", value: trx.month || "-" },
               { label: "Keterangan", value: trx.note || "-" },
               {
                 label: "Aksi",
@@ -174,7 +181,7 @@ export default function HistoryPage({
               <Td className="font-medium text-ink-secondary">
                 {trx.studentClass || "-"}
               </Td>
-              <Td className="text-ink-secondary">{trx.payerName || "-"}</Td>
+              <Td className="text-ink-secondary">{trx.month || "-"}</Td>
               <Td className="font-semibold text-ink-primary">{trx.category}</Td>
               <Td className="text-xs text-ink-muted truncate max-w-[200px]">
                 {trx.note || "-"}

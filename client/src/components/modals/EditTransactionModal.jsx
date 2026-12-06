@@ -4,6 +4,7 @@ import {
   UNIT_CATEGORIES,
   ACADEMIC_YEARS,
   DEFAULT_ACADEMIC_YEAR,
+  MONTHS,
 } from "../../constants/schoolConfig";
 
 function EditTransactionForm({ transaction, onClose, onSave, showToast }) {
@@ -23,7 +24,11 @@ function EditTransactionForm({ transaction, onClose, onSave, showToast }) {
   const [studentClass, setStudentClass] = useState(
     transaction.studentClass || "",
   );
-  const [payerName, setPayerName] = useState(transaction.payerName || "");
+  const [month, setMonth] = useState(
+    MONTHS.find(
+      (item) => item.toLowerCase() === transaction.month?.trim().toLowerCase(),
+    ) || "",
+  );
   const [amount, setAmount] = useState(String(transaction.amount || ""));
   const [date, setDate] = useState(
     transaction.date || new Date().toISOString().split("T")[0],
@@ -45,8 +50,8 @@ function EditTransactionForm({ transaction, onClose, onSave, showToast }) {
       showToast("Kelas wajib diisi!", "error");
       return;
     }
-    if (!payerName.trim()) {
-      showToast("Nama pembayar wajib diisi!", "error");
+    if (!month) {
+      showToast("Bulan wajib diisi!", "error");
       return;
     }
     if (!amount || Number(amount) < 1000) {
@@ -61,10 +66,10 @@ function EditTransactionForm({ transaction, onClose, onSave, showToast }) {
       category,
       studentName: studentName.trim(),
       studentClass: studentClass.trim(),
-      payerName: payerName.trim(),
+      month,
       amount: Number(amount),
       date,
-      note: note.trim() || category,
+      note: note.trim(),
     });
   };
 
@@ -149,8 +154,9 @@ function EditTransactionForm({ transaction, onClose, onSave, showToast }) {
               <input
                 type="text"
                 required
+                maxLength={30}
                 value={studentName}
-                onChange={(e) => setStudentName(e.target.value)}
+                onChange={(e) => setStudentName(e.target.value.slice(0, 30))}
                 className="w-full rounded-xl border border-line px-3.5 py-2.5 text-sm text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand"
               />
             </div>
@@ -162,8 +168,9 @@ function EditTransactionForm({ transaction, onClose, onSave, showToast }) {
               <input
                 type="text"
                 required
+                maxLength={4}
                 value={studentClass}
-                onChange={(e) => setStudentClass(e.target.value)}
+                onChange={(e) => setStudentClass(e.target.value.slice(0, 4))}
                 placeholder="Contoh: 1A / TK B"
                 className="w-full rounded-xl border border-line px-3.5 py-2.5 text-sm text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand"
               />
@@ -173,15 +180,21 @@ function EditTransactionForm({ transaction, onClose, onSave, showToast }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-1.5">
-                Nama Pembayar
+                Bulan
               </label>
-              <input
-                type="text"
+              <select
                 required
-                value={payerName}
-                onChange={(e) => setPayerName(e.target.value)}
+                value={month}
+                onChange={(e) => setMonth(e.target.value)}
                 className="w-full rounded-xl border border-line px-3.5 py-2.5 text-sm text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand"
-              />
+              >
+                <option value="">Pilih bulan</option>
+                {MONTHS.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div>
@@ -216,10 +229,11 @@ function EditTransactionForm({ transaction, onClose, onSave, showToast }) {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-1.5">
-                Keterangan / Bulan
+                Keterangan
               </label>
               <input
                 type="text"
+                required
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 className="w-full rounded-xl border border-line px-3.5 py-2.5 text-sm text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand"
