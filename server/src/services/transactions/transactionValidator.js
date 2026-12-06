@@ -41,8 +41,11 @@ export const transactionPayloadSchema = Joi.object({
   category: Joi.string().trim().required().messages({
     "any.required": "Kategori pembayaran wajib diisi",
   }),
-  amount: Joi.number().integer().min(1000).required().messages({
+  amount: Joi.number().integer().min(1000).max(999999999).required().messages({
+    "number.base": "Nominal harus berupa angka",
+    "number.integer": "Nominal harus bilangan bulat",
     "number.min": "Nominal minimal Rp 1.000",
+    "number.max": "Nominal maksimal Rp 999.999.999",
     "any.required": "Nominal wajib diisi",
   }),
   date: Joi.string().required().messages({
