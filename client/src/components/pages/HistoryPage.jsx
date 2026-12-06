@@ -38,11 +38,17 @@ export default function HistoryPage({
         (t.studentName || "").toLowerCase().includes(q) ||
         (t.studentClass || "").toLowerCase().includes(q) ||
         (t.month || "").toLowerCase().includes(q) ||
+        (t.week || "").toLowerCase().includes(q) ||
         (t.category || "").toLowerCase().includes(q) ||
         (t.note || "").toLowerCase().includes(q);
       return matchYear && matchUnit && matchQuery;
     });
   }, [deletedTransactions, yearFilter, unitFilter, search]);
+
+  const showWeekColumn =
+    unitFilter === "TK" ||
+    (unitFilter === "ALL" &&
+      filteredDeleted.some((transaction) => transaction.unit === "TK"));
 
   const hasItems = ownedDeletedCount > 0;
 
@@ -101,6 +107,7 @@ export default function HistoryPage({
           "Siswa",
           "Kelas",
           "Bulan",
+          ...(showWeekColumn ? ["Pekan"] : []),
           "Kategori",
           "Keterangan",
           "Nominal",
@@ -135,6 +142,9 @@ export default function HistoryPage({
               { label: "Tahun Ajaran", value: trx.academicYear || "-" },
               { label: "Kelas", value: trx.studentClass || "-" },
               { label: "Bulan", value: trx.month || "-" },
+              ...(trx.unit === "TK"
+                ? [{ label: "Pekan", value: trx.week || "-" }]
+                : []),
               { label: "Keterangan", value: trx.note || "-" },
               {
                 label: "Pencatat",
@@ -196,6 +206,11 @@ export default function HistoryPage({
                 {trx.studentClass || "-"}
               </Td>
               <Td className="text-ink-secondary">{trx.month || "-"}</Td>
+              {showWeekColumn && (
+                <Td className="text-ink-secondary">
+                  {trx.unit === "TK" ? trx.week || "-" : "-"}
+                </Td>
+              )}
               <Td className="font-semibold text-ink-primary">{trx.category}</Td>
               <Td className="text-xs text-ink-muted truncate max-w-[200px]">
                 {trx.note || "-"}

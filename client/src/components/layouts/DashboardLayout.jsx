@@ -129,6 +129,7 @@ export default function DashboardLayout({ currentUser, showToast }) {
         studentName: updatedTransaction.studentName,
         studentClass: updatedTransaction.studentClass,
         month: updatedTransaction.month,
+        week: updatedTransaction.week,
         category: updatedTransaction.category,
         amount: updatedTransaction.amount,
         date: updatedTransaction.date,

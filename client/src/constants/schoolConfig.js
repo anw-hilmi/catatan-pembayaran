@@ -21,6 +21,8 @@ export const MONTHS = [
   "Juni",
 ];
 
+export const WEEKS = ["Pekan 1", "Pekan 2"];
+
 export const UNIT_CATEGORIES = {
   MI: ["LKS", "Infaq"],
   TK: ["Tabungan", "SPP", "Pembayaran"],

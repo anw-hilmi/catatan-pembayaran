@@ -5,6 +5,7 @@ import {
   ACADEMIC_YEARS,
   DEFAULT_ACADEMIC_YEAR,
   MONTHS,
+  WEEKS,
 } from "../constants/schoolConfig";
 
 const FIELD_CLASS =
@@ -49,6 +50,7 @@ export default function PaymentForm({ onSubmitPayment, showToast }) {
   const [studentName, setStudentName] = useState("");
   const [studentClass, setStudentClass] = useState("");
   const [month, setMonth] = useState("");
+  const [week, setWeek] = useState(WEEKS[0]);
   const [category, setCategory] = useState(UNIT_CATEGORIES.MI[0]);
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(
@@ -59,6 +61,7 @@ export default function PaymentForm({ onSubmitPayment, showToast }) {
   const handleUnitChange = (newUnit) => {
     setUnit(newUnit);
     setCategory(UNIT_CATEGORIES[newUnit][0]);
+    setWeek(newUnit === "TK" ? WEEKS[0] : "");
   };
 
   const handleSubmit = async (e) => {
@@ -87,6 +90,7 @@ export default function PaymentForm({ onSubmitPayment, showToast }) {
         studentName: studentName.trim(),
         studentClass: studentClass.trim(),
         month,
+        week: unit === "TK" ? week : null,
         unit,
         category,
         amount: Number(amount),
@@ -99,6 +103,7 @@ export default function PaymentForm({ onSubmitPayment, showToast }) {
       setStudentName("");
       setStudentClass("");
       setMonth("");
+      setWeek(WEEKS[0]);
       setAmount("");
       setNote("");
     } finally {
@@ -154,7 +159,11 @@ export default function PaymentForm({ onSubmitPayment, showToast }) {
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div
+          className={`grid grid-cols-1 gap-4 ${
+            unit === "TK" ? "sm:grid-cols-3" : "sm:grid-cols-2"
+          }`}
+        >
           <SelectField
             label="Bulan"
             required
@@ -165,6 +174,15 @@ export default function PaymentForm({ onSubmitPayment, showToast }) {
               ...MONTHS.map((value) => ({ value, label: value })),
             ]}
           />
+          {unit === "TK" && (
+            <SelectField
+              label="Pekan"
+              required
+              value={week}
+              onChange={(e) => setWeek(e.target.value)}
+              options={WEEKS}
+            />
+          )}
           <InputField
             label="Nominal Pembayaran (Rp)"
             type="text"

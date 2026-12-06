@@ -38,6 +38,7 @@ export default function ReportPage({
       const studentName = t.studentName || "";
       const studentClass = t.studentClass || "";
       const month = t.month || "";
+      const week = t.week || "";
       const category = t.category || "";
       const note = t.note || "";
 
@@ -49,12 +50,18 @@ export default function ReportPage({
         studentName.toLowerCase().includes(q) ||
         studentClass.toLowerCase().includes(q) ||
         month.toLowerCase().includes(q) ||
+        week.toLowerCase().includes(q) ||
         category.toLowerCase().includes(q) ||
         note.toLowerCase().includes(q);
 
       return matchYear && matchUnit && matchCat && matchQuery;
     });
   }, [transactions, yearFilter, unitFilter, categoryFilter, search]);
+
+  const showWeekColumn =
+    unitFilter === "TK" ||
+    (unitFilter === "ALL" &&
+      filteredTransactions.some((transaction) => transaction.unit === "TK"));
 
   const handleExportCSV = () => {
     if (filteredTransactions.length === 0) {
@@ -69,6 +76,7 @@ export default function ReportPage({
       "Nama Siswa",
       "Kelas",
       "Bulan",
+      ...(showWeekColumn ? ["Pekan"] : []),
       "Kategori",
       "Nominal",
       "Pencatat",
@@ -82,6 +90,7 @@ export default function ReportPage({
         `"${t.studentName || "-"}"`,
         `"${t.studentClass || "-"}"`,
         `"${t.month || "-"}"`,
+        ...(showWeekColumn ? [`"${t.week || "-"}"`] : []),
         `"${t.category}"`,
         t.amount,
         `"${t.createdByUsername || "Tidak diketahui"}"`,
@@ -158,6 +167,7 @@ export default function ReportPage({
           "Siswa",
           "Kelas",
           "Bulan",
+          ...(showWeekColumn ? ["Pekan"] : []),
           "Kategori",
           "Keterangan",
           "Nominal",
@@ -192,6 +202,9 @@ export default function ReportPage({
               { label: "Tahun Ajaran", value: trx.academicYear || "-" },
               { label: "Kelas", value: trx.studentClass || "-" },
               { label: "Bulan", value: trx.month || "-" },
+              ...(trx.unit === "TK"
+                ? [{ label: "Pekan", value: trx.week || "-" }]
+                : []),
               { label: "Keterangan", value: trx.note || "-" },
               {
                 label: "Pencatat",
@@ -253,6 +266,11 @@ export default function ReportPage({
                 {trx.studentClass || "-"}
               </Td>
               <Td className="text-ink-secondary">{trx.month || "-"}</Td>
+              {showWeekColumn && (
+                <Td className="text-ink-secondary">
+                  {trx.unit === "TK" ? trx.week || "-" : "-"}
+                </Td>
+              )}
               <Td className="font-semibold text-ink-primary">{trx.category}</Td>
               <Td className="text-xs text-ink-muted truncate max-w-[200px]">
                 {trx.note || "-"}

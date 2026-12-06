@@ -5,6 +5,7 @@ import {
   ACADEMIC_YEARS,
   DEFAULT_ACADEMIC_YEAR,
   MONTHS,
+  WEEKS,
 } from "../../constants/schoolConfig";
 
 function EditTransactionForm({ transaction, onClose, onSave, showToast }) {
@@ -29,6 +30,9 @@ function EditTransactionForm({ transaction, onClose, onSave, showToast }) {
       (item) => item.toLowerCase() === transaction.month?.trim().toLowerCase(),
     ) || "",
   );
+  const [week, setWeek] = useState(
+    WEEKS.includes(transaction.week) ? transaction.week : WEEKS[0],
+  );
   const [amount, setAmount] = useState(String(transaction.amount || ""));
   const [date, setDate] = useState(
     transaction.date || new Date().toISOString().split("T")[0],
@@ -38,6 +42,7 @@ function EditTransactionForm({ transaction, onClose, onSave, showToast }) {
   const handleUnitChange = (newUnit) => {
     setUnit(newUnit);
     setCategory(UNIT_CATEGORIES[newUnit][0]);
+    setWeek(newUnit === "TK" ? WEEKS[0] : "");
   };
 
   const handleSubmit = (e) => {
@@ -67,6 +72,7 @@ function EditTransactionForm({ transaction, onClose, onSave, showToast }) {
       studentName: studentName.trim(),
       studentClass: studentClass.trim(),
       month,
+      week: unit === "TK" ? week : null,
       amount: Number(amount),
       date,
       note: note.trim(),
@@ -146,7 +152,11 @@ function EditTransactionForm({ transaction, onClose, onSave, showToast }) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div
+            className={`grid grid-cols-1 gap-3.5 ${
+              unit === "TK" ? "sm:grid-cols-3" : "sm:grid-cols-2"
+            }`}
+          >
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-1.5">
                 Nama Siswa
@@ -196,6 +206,26 @@ function EditTransactionForm({ transaction, onClose, onSave, showToast }) {
                 ))}
               </select>
             </div>
+
+            {unit === "TK" && (
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-1.5">
+                  Pekan
+                </label>
+                <select
+                  required
+                  value={week}
+                  onChange={(e) => setWeek(e.target.value)}
+                  className="w-full rounded-xl border border-line px-3.5 py-2.5 text-sm text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand"
+                >
+                  {WEEKS.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-1.5">
