@@ -8,6 +8,8 @@ const mapRow = (row) => ({
   studentName: row.student_name,
   studentClass: row.student_class,
   month: row.month,
+  createdByUserId: row.created_by_user_id,
+  createdByUsername: row.created_by_username || null,
   category: row.category,
   amount: Number(row.amount),
   date: row.date,
@@ -19,34 +21,36 @@ const mapRow = (row) => ({
 const TransactionRepository = {
   async findAll({ academicYear, unit, category, search, isDeleted = false }) {
     const conditions = [
-      isDeleted ? "deleted_at IS NOT NULL" : "deleted_at IS NULL",
+      isDeleted ? "t.deleted_at IS NOT NULL" : "t.deleted_at IS NULL",
     ];
     const params = [];
 
     if (academicYear) {
       params.push(academicYear);
-      conditions.push(`academic_year = $${params.length}`);
+      conditions.push(`t.academic_year = $${params.length}`);
     }
     if (unit) {
       params.push(unit);
-      conditions.push(`unit = $${params.length}`);
+      conditions.push(`t.unit = $${params.length}`);
     }
     if (category) {
       params.push(category);
-      conditions.push(`category = $${params.length}`);
+      conditions.push(`t.category = $${params.length}`);
     }
     if (search) {
       params.push(`%${search}%`);
       const idx = params.length;
       conditions.push(
-        `(student_name ILIKE $${idx} OR student_class ILIKE $${idx} OR month ILIKE $${idx} OR category ILIKE $${idx} OR note ILIKE $${idx})`,
+        `(t.student_name ILIKE $${idx} OR t.student_class ILIKE $${idx} OR t.month ILIKE $${idx} OR t.category ILIKE $${idx} OR t.note ILIKE $${idx})`,
       );
     }
 
     const query = `
-      SELECT * FROM transactions
+      SELECT t.*, u.username AS created_by_username
+      FROM transactions t
+      LEFT JOIN users u ON u.id = t.created_by_user_id
       WHERE ${conditions.join(" AND ")}
-      ORDER BY date DESC, created_at DESC
+      ORDER BY t.date DESC, t.created_at DESC
     `;
     const result = await pool.query(query, params);
     return result.rows.map(mapRow);
@@ -54,7 +58,10 @@ const TransactionRepository = {
 
   async findById(id) {
     const result = await pool.query(
-      "SELECT * FROM transactions WHERE id = $1",
+      `SELECT t.*, u.username AS created_by_username
+       FROM transactions t
+       LEFT JOIN users u ON u.id = t.created_by_user_id
+       WHERE t.id = $1`,
       [id],
     );
     return result.rows[0] ? mapRow(result.rows[0]) : null;
@@ -62,11 +69,16 @@ const TransactionRepository = {
 
   async create(data) {
     const result = await pool.query(
-      `INSERT INTO transactions (
+      `WITH inserted AS (
+        INSERT INTO transactions (
         id, receipt_no, academic_year, unit, student_name, student_class,
-        month, category, amount, date, note
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
-      RETURNING *`,
+        month, category, amount, date, note, created_by_user_id
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+        RETURNING *
+      )
+      SELECT inserted.*, users.username AS created_by_username
+      FROM inserted
+      LEFT JOIN users ON users.id = inserted.created_by_user_id`,
       [
         data.id,
         data.receiptNo,
@@ -79,25 +91,33 @@ const TransactionRepository = {
         data.amount,
         data.date,
         data.note,
+        data.createdByUserId,
       ],
     );
     return mapRow(result.rows[0]);
   },
 
-  async update(id, data) {
+  async update(id, data, userId) {
     const result = await pool.query(
-      `UPDATE transactions SET
-        academic_year = $1,
-        unit = $2,
-        student_name = $3,
-        student_class = $4,
-        month = $5,
-        category = $6,
-        amount = $7,
-        date = $8,
-        note = $9
-      WHERE id = $10 AND deleted_at IS NULL
-      RETURNING *`,
+      `WITH updated AS (
+        UPDATE transactions SET
+          academic_year = $1,
+          unit = $2,
+          student_name = $3,
+          student_class = $4,
+          month = $5,
+          category = $6,
+          amount = $7,
+          date = $8,
+          note = $9
+        WHERE id = $10
+          AND deleted_at IS NULL
+          AND created_by_user_id = $11
+        RETURNING *
+      )
+      SELECT updated.*, users.username AS created_by_username
+      FROM updated
+      LEFT JOIN users ON users.id = updated.created_by_user_id`,
       [
         data.academicYear,
         data.unit,
@@ -109,39 +129,73 @@ const TransactionRepository = {
         data.date,
         data.note,
         id,
+        userId,
       ],
     );
     return result.rows[0] ? mapRow(result.rows[0]) : null;
   },
 
-  async softDelete(id) {
+  async softDelete(id, userId) {
     const result = await pool.query(
-      "UPDATE transactions SET deleted_at = NOW() WHERE id = $1 AND deleted_at IS NULL RETURNING *",
-      [id],
+      `WITH deleted AS (
+         UPDATE transactions
+         SET deleted_at = NOW()
+         WHERE id = $1
+           AND created_by_user_id = $2
+           AND deleted_at IS NULL
+         RETURNING *
+       )
+       SELECT deleted.*, users.username AS created_by_username
+       FROM deleted
+       LEFT JOIN users ON users.id = deleted.created_by_user_id`,
+      [id, userId],
     );
     return result.rows[0] ? mapRow(result.rows[0]) : null;
   },
 
-  async restore(id) {
+  async restore(id, userId) {
     const result = await pool.query(
-      "UPDATE transactions SET deleted_at = NULL WHERE id = $1 AND deleted_at IS NOT NULL RETURNING *",
-      [id],
+      `WITH restored AS (
+         UPDATE transactions
+         SET deleted_at = NULL
+         WHERE id = $1
+           AND created_by_user_id = $2
+           AND deleted_at IS NOT NULL
+         RETURNING *
+       )
+       SELECT restored.*, users.username AS created_by_username
+       FROM restored
+       LEFT JOIN users ON users.id = restored.created_by_user_id`,
+      [id, userId],
     );
     return result.rows[0] ? mapRow(result.rows[0]) : null;
   },
 
-  async restoreAll() {
-    await pool.query(
-      "UPDATE transactions SET deleted_at = NULL WHERE deleted_at IS NOT NULL",
+  async restoreAll(userId) {
+    const result = await pool.query(
+      `UPDATE transactions
+       SET deleted_at = NULL
+       WHERE deleted_at IS NOT NULL AND created_by_user_id = $1`,
+      [userId],
     );
+    return result.rowCount;
   },
 
-  async permanentDelete(id) {
-    await pool.query("DELETE FROM transactions WHERE id = $1", [id]);
+  async permanentDelete(id, userId) {
+    const result = await pool.query(
+      "DELETE FROM transactions WHERE id = $1 AND created_by_user_id = $2",
+      [id, userId],
+    );
+    return result.rowCount;
   },
 
-  async emptyTrash() {
-    await pool.query("DELETE FROM transactions WHERE deleted_at IS NOT NULL");
+  async emptyTrash(userId) {
+    const result = await pool.query(
+      `DELETE FROM transactions
+       WHERE deleted_at IS NOT NULL AND created_by_user_id = $1`,
+      [userId],
+    );
+    return result.rowCount;
   },
 
   async deleteExpiredSoftDeleted() {

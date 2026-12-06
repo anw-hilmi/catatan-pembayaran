@@ -1,8 +1,20 @@
 import crypto from "crypto";
 import TransactionRepository from "./transactionRepository.js";
 import NotFoundError from "../../exceptions/notFoundError.js";
+import AuthorizationError from "../../exceptions/authorizationError.js";
 import response from "../../utils/response.js";
 import AuthRateLimitRepository from "../auth/authRateLimitRepository.js";
+
+const requireTransactionOwner = async (id, userId) => {
+  const transaction = await TransactionRepository.findById(id);
+  if (!transaction) throw new NotFoundError("Transaksi tidak ditemukan");
+  if (transaction.createdByUserId !== userId) {
+    throw new AuthorizationError(
+      "Anda hanya dapat mengelola transaksi yang Anda catat",
+    );
+  }
+  return transaction;
+};
 
 const TransactionController = {
   async getTransactions(req, res, next) {
@@ -34,6 +46,7 @@ const TransactionController = {
         ...payload,
         id: `trx-${crypto.randomUUID()}`,
         receiptNo: `KW-${year}-${rand}-${Date.now().toString().slice(-3)}`,
+        createdByUserId: req.user.id,
       });
 
       return response(res, 201, "Transaksi berhasil disimpan", created);
@@ -45,7 +58,13 @@ const TransactionController = {
   async updateTransaction(req, res, next) {
     try {
       const { id } = req.params;
-      const updated = await TransactionRepository.update(id, req.validated);
+      await requireTransactionOwner(id, req.user.id);
+
+      const updated = await TransactionRepository.update(
+        id,
+        req.validated,
+        req.user.id,
+      );
       if (!updated) throw new NotFoundError("Transaksi tidak ditemukan");
 
       return response(res, 200, "Transaksi berhasil diperbarui", updated);
@@ -57,7 +76,8 @@ const TransactionController = {
   async softDeleteTransaction(req, res, next) {
     try {
       const { id } = req.params;
-      const deleted = await TransactionRepository.softDelete(id);
+      await requireTransactionOwner(id, req.user.id);
+      const deleted = await TransactionRepository.softDelete(id, req.user.id);
       if (!deleted) throw new NotFoundError("Transaksi tidak ditemukan");
 
       return response(
@@ -74,7 +94,8 @@ const TransactionController = {
   async restoreTransaction(req, res, next) {
     try {
       const { id } = req.params;
-      const restored = await TransactionRepository.restore(id);
+      await requireTransactionOwner(id, req.user.id);
+      const restored = await TransactionRepository.restore(id, req.user.id);
       if (!restored)
         throw new NotFoundError("Transaksi terhapus tidak ditemukan");
 
@@ -86,8 +107,13 @@ const TransactionController = {
 
   async restoreAllTransactions(req, res, next) {
     try {
-      await TransactionRepository.restoreAll();
-      return response(res, 200, "Semua transaksi berhasil dipulihkan", null);
+      await TransactionRepository.restoreAll(req.user.id);
+      return response(
+        res,
+        200,
+        "Transaksi yang Anda catat berhasil dipulihkan",
+        null,
+      );
     } catch (error) {
       next(error);
     }
@@ -96,10 +122,13 @@ const TransactionController = {
   async permanentDeleteTransaction(req, res, next) {
     try {
       const { id } = req.params;
-      const existing = await TransactionRepository.findById(id);
-      if (!existing) throw new NotFoundError("Transaksi tidak ditemukan");
+      await requireTransactionOwner(id, req.user.id);
 
-      await TransactionRepository.permanentDelete(id);
+      const deleted = await TransactionRepository.permanentDelete(
+        id,
+        req.user.id,
+      );
+      if (!deleted) throw new NotFoundError("Transaksi tidak ditemukan");
       return response(res, 200, "Transaksi dihapus permanen", null);
     } catch (error) {
       next(error);
@@ -108,8 +137,13 @@ const TransactionController = {
 
   async emptyTrash(req, res, next) {
     try {
-      await TransactionRepository.emptyTrash();
-      return response(res, 200, "Semua riwayat terhapus dikosongkan", null);
+      await TransactionRepository.emptyTrash(req.user.id);
+      return response(
+        res,
+        200,
+        "Riwayat transaksi yang Anda catat berhasil dikosongkan",
+        null,
+      );
     } catch (error) {
       next(error);
     }

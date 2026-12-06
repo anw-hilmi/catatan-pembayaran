@@ -34,6 +34,7 @@ const migrateUpQuery = `
     amount INTEGER NOT NULL,
     date VARCHAR(20) NOT NULL,
     note TEXT,
+    created_by_user_id VARCHAR(50) REFERENCES users(id) ON DELETE SET NULL,
     deleted_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
   );
@@ -56,6 +57,10 @@ const migrateUpQuery = `
       ALTER TABLE transactions RENAME COLUMN payer_name TO month;
     END IF;
   END $$;
+
+  ALTER TABLE transactions
+    ADD COLUMN IF NOT EXISTS created_by_user_id VARCHAR(50)
+    REFERENCES users(id) ON DELETE SET NULL;
 
   CREATE TABLE IF NOT EXISTS login_rate_limits (
     key_hash CHAR(64) PRIMARY KEY,
@@ -82,6 +87,8 @@ const migrateUpQuery = `
   CREATE INDEX IF NOT EXISTS idx_transactions_deleted_at
     ON transactions (deleted_at)
     WHERE deleted_at IS NOT NULL;
+  CREATE INDEX IF NOT EXISTS idx_transactions_created_by_user_id
+    ON transactions (created_by_user_id);
   CREATE INDEX IF NOT EXISTS idx_login_rate_limits_window
     ON login_rate_limits (window_started_at);
 `;

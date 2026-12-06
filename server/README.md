@@ -3,8 +3,17 @@
 Run `npm run migrate:up` in `server` against the same PostgreSQL database used by
 the API after deploying these changes. The migration adds the
 `login_rate_limits` table, OTP cooldown/attempt tracking, and expiring
-refresh-token storage. Existing refresh sessions without expiry metadata are
-removed, so users must sign in again after migration. New OTPs expire after
+refresh-token storage, and transaction ownership tracking. Existing refresh
+sessions without expiry metadata are removed, so users must sign in again after
+migration. Existing transactions have no recorded owner and therefore remain
+unassigned; the migration does not guess who created them.
+
+Each new transaction is linked to its creating user. Admins and treasurers can
+edit, soft-delete, restore, or permanently delete only transactions they
+created, including through bulk history actions. The displayed author username
+is read from the linked user account, so it follows username changes.
+
+New OTPs expire after
 5 minutes, can be requested once per minute, and are invalidated after 5 failed
 attempts. OTP verification and password reset also share a persistent limit of
 10 attempts per email and 30 per IP per 15-minute window, preventing each newly

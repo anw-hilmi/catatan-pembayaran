@@ -40,13 +40,21 @@ if (!testDatabaseUrl) {
   process.env.ACCESS_TOKEN_KEY = "integration-test-access-secret";
   process.env.REFRESH_TOKEN_KEY = "integration-test-refresh-secret";
 
-  const [{ default: pool }, { migrateUp }, { default: app }, { default: AuthRepository }, { default: bcrypt }] =
+  const [
+    { default: pool },
+    { migrateUp },
+    { default: app },
+    { default: AuthRepository },
+    { default: bcrypt },
+    { default: TokenManager },
+  ] =
     await Promise.all([
       import("./config/database.js"),
       import("../migrations/migrate.js"),
       import("./server/index.js"),
       import("./services/auth/authRepository.js"),
       import("bcrypt"),
+      import("./security/tokenManager.js"),
     ]);
 
   let server;
@@ -102,7 +110,7 @@ if (!testDatabaseUrl) {
          payer_name, category, amount, date, note
        ) VALUES ($1, $2, '2026/2027', 'MI', 'Siswa Uji', '1',
                  'Orang Tua Uji', 'LKS', 1000, '2026-07-01', '')`,
-      [legacyTransactionId, `legacy-${randomUUID()}`],
+      [legacyTransactionId, `legacy-${randomUUID().slice(0, 20)}`],
     );
     await migrateUp();
 
@@ -126,6 +134,11 @@ if (!testDatabaseUrl) {
       [legacyTransactionId],
     );
     assert.equal(transaction.rows[0].month, "Orang Tua Uji");
+    const transactionOwner = await pool.query(
+      "SELECT created_by_user_id FROM transactions WHERE id = $1",
+      [legacyTransactionId],
+    );
+    assert.equal(transactionOwner.rows[0].created_by_user_id, null);
     const oldColumn = await pool.query(
       `SELECT COUNT(*) FROM information_schema.columns
        WHERE table_schema = current_schema()
@@ -232,6 +245,241 @@ if (!testDatabaseUrl) {
       [id],
     );
     assert.equal(Number(remainingSessions.rows[0].count), 0);
+  });
+
+  test("transaction mutations are limited to the creator, regardless of role", async () => {
+    const users = await Promise.all(
+      ["admin", "bendahara"].map(async (role) => {
+        const id = `writer-${randomUUID()}`;
+        const username = `${role}-${randomUUID().slice(0, 12)}`;
+        const email = `${id}@example.test`;
+        await pool.query(
+          `INSERT INTO users (id, role, email, username, password)
+           VALUES ($1, $2, $3, $4, 'unused')`,
+          [id, role, email, username],
+        );
+        return {
+          id,
+          role,
+          username,
+          token: TokenManager.generateAccessToken({
+            id,
+            role,
+            username,
+            email,
+          }),
+        };
+      }),
+    );
+
+    const payload = {
+      academicYear: "2026/2027",
+      unit: "MI",
+      studentName: "Siswa Uji",
+      studentClass: "1A",
+      month: "Juli",
+      category: "LKS",
+      amount: 1000,
+      date: "2026-07-01",
+      note: "Catatan uji",
+    };
+
+    for (const owner of users) {
+      const otherUser = users.find((user) => user.id !== owner.id);
+      const createdResponse = await fetch(`${baseUrl}/api/transactions`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${owner.token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+      assert.equal(createdResponse.status, 201);
+      const created = (await createdResponse.json()).data;
+      assert.equal(created.createdByUserId, owner.id);
+      assert.equal(created.createdByUsername, owner.username);
+
+      const updatePayload = { ...payload, studentName: "Siswa Diubah" };
+      const forbiddenResponse = await fetch(
+        `${baseUrl}/api/transactions/${created.id}`,
+        {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${otherUser.token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(updatePayload),
+        },
+      );
+      assert.equal(forbiddenResponse.status, 403);
+
+      const ownerResponse = await fetch(
+        `${baseUrl}/api/transactions/${created.id}`,
+        {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${owner.token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(updatePayload),
+        },
+      );
+      assert.equal(ownerResponse.status, 200);
+
+      const updatedUsername = `${owner.username}-baru`;
+      await pool.query("UPDATE users SET username = $1 WHERE id = $2", [
+        updatedUsername,
+        owner.id,
+      ]);
+      const listResponse = await fetch(
+        `${baseUrl}/api/transactions?unit=MI`,
+        { headers: { Authorization: `Bearer ${owner.token}` } },
+      );
+      assert.equal(listResponse.status, 200);
+      const listed = (await listResponse.json()).data.find(
+        (transaction) => transaction.id === created.id,
+      );
+      assert.equal(listed.createdByUsername, updatedUsername);
+
+      const otherDeleteResponse = await fetch(
+        `${baseUrl}/api/transactions/${created.id}`,
+        {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${otherUser.token}` },
+        },
+      );
+      assert.equal(otherDeleteResponse.status, 403);
+
+      const ownerDeleteResponse = await fetch(
+        `${baseUrl}/api/transactions/${created.id}`,
+        {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${owner.token}` },
+        },
+      );
+      assert.equal(ownerDeleteResponse.status, 200);
+
+      const otherRestoreResponse = await fetch(
+        `${baseUrl}/api/transactions/${created.id}/restore`,
+        {
+          method: "PATCH",
+          headers: { Authorization: `Bearer ${otherUser.token}` },
+        },
+      );
+      assert.equal(otherRestoreResponse.status, 403);
+
+      const ownerRestoreResponse = await fetch(
+        `${baseUrl}/api/transactions/${created.id}/restore`,
+        {
+          method: "PATCH",
+          headers: { Authorization: `Bearer ${owner.token}` },
+        },
+      );
+      assert.equal(ownerRestoreResponse.status, 200);
+
+      await fetch(`${baseUrl}/api/transactions/${created.id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${owner.token}` },
+      });
+      const otherPermanentDeleteResponse = await fetch(
+        `${baseUrl}/api/transactions/${created.id}/permanent`,
+        {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${otherUser.token}` },
+        },
+      );
+      assert.equal(otherPermanentDeleteResponse.status, 403);
+
+      const ownerPermanentDeleteResponse = await fetch(
+        `${baseUrl}/api/transactions/${created.id}/permanent`,
+        {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${owner.token}` },
+        },
+      );
+      assert.equal(ownerPermanentDeleteResponse.status, 200);
+    }
+
+    const bulkTransactions = [];
+    for (const owner of users) {
+      const createdResponse = await fetch(`${baseUrl}/api/transactions`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${owner.token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+      assert.equal(createdResponse.status, 201);
+      const created = (await createdResponse.json()).data;
+      bulkTransactions.push({ owner, id: created.id });
+      const deleted = await fetch(`${baseUrl}/api/transactions/${created.id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${owner.token}` },
+      });
+      assert.equal(deleted.status, 200);
+    }
+
+    const admin = users.find((user) => user.role === "admin");
+    const bendahara = users.find((user) => user.role === "bendahara");
+    const adminTransaction = bulkTransactions.find(
+      ({ owner }) => owner.role === "admin",
+    );
+    const bendaharaTransaction = bulkTransactions.find(
+      ({ owner }) => owner.role === "bendahara",
+    );
+    const restoreAllResponse = await fetch(
+      `${baseUrl}/api/transactions/restore-all`,
+      {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${admin.token}` },
+      },
+    );
+    assert.equal(restoreAllResponse.status, 200);
+
+    const bulkStates = await pool.query(
+      "SELECT id, deleted_at FROM transactions WHERE id = ANY($1)",
+      [[adminTransaction.id, bendaharaTransaction.id]],
+    );
+    const stateById = new Map(
+      bulkStates.rows.map((row) => [row.id, row.deleted_at]),
+    );
+    assert.equal(stateById.get(adminTransaction.id), null);
+    assert.ok(stateById.get(bendaharaTransaction.id));
+
+    const deleteAdminTransaction = await fetch(
+      `${baseUrl}/api/transactions/${adminTransaction.id}`,
+      {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${admin.token}` },
+      },
+    );
+    assert.equal(deleteAdminTransaction.status, 200);
+    const emptyTrashResponse = await fetch(
+      `${baseUrl}/api/transactions/trash/empty`,
+      {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${admin.token}` },
+      },
+    );
+    assert.equal(emptyTrashResponse.status, 200);
+
+    const remaining = await pool.query(
+      "SELECT id FROM transactions WHERE id = ANY($1)",
+      [[adminTransaction.id, bendaharaTransaction.id]],
+    );
+    assert.deepEqual(remaining.rows.map((row) => row.id), [
+      bendaharaTransaction.id,
+    ]);
+
+    const restoreBendaharaTransaction = await fetch(
+      `${baseUrl}/api/transactions/${bendaharaTransaction.id}/restore`,
+      {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${bendahara.token}` },
+      },
+    );
+    assert.equal(restoreBendaharaTransaction.status, 200);
   });
 
   test("login rate limits by identifier and returns 429 after ten attempts", async () => {
