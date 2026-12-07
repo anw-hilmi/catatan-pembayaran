@@ -90,7 +90,7 @@ export default function PaymentForm({ onSubmitPayment, showToast }) {
         studentName: studentName.trim(),
         studentClass: studentClass.trim(),
         month,
-        week: unit === "TK" ? week : null,
+        week: unit === "TK" && category === "Tabungan" ? week : null,
         unit,
         category,
         amount: Number(amount),
@@ -132,7 +132,11 @@ export default function PaymentForm({ onSubmitPayment, showToast }) {
           <SelectField
             label="Jenis Pembayaran"
             value={category}
-            onChange={(e) => setCategory(e.target.value)}
+            onChange={(e) => {
+              setCategory(e.target.value);
+              if (e.target.value !== "Tabungan") setWeek("");
+              else setWeek(WEEKS[0]);
+            }}
             options={UNIT_CATEGORIES[unit]}
             required
           />
@@ -161,7 +165,9 @@ export default function PaymentForm({ onSubmitPayment, showToast }) {
 
         <div
           className={`grid grid-cols-1 gap-4 ${
-            unit === "TK" ? "sm:grid-cols-3" : "sm:grid-cols-2"
+            unit === "TK" && category === "Tabungan"
+              ? "sm:grid-cols-3"
+              : "sm:grid-cols-2"
           }`}
         >
           <SelectField
@@ -174,7 +180,7 @@ export default function PaymentForm({ onSubmitPayment, showToast }) {
               ...MONTHS.map((value) => ({ value, label: value })),
             ]}
           />
-          {unit === "TK" && (
+          {unit === "TK" && category === "Tabungan" && (
             <SelectField
               label="Pekan"
               required

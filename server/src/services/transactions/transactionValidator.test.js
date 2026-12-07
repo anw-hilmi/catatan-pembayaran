@@ -47,13 +47,13 @@ test("rejects a free-text value instead of a configured month", () => {
   assert.equal(error?.details[0].type, "any.only");
 });
 
-test("requires a configured week for TK transactions", () => {
+test("requires a configured week only for TK Tabungan transactions", () => {
   for (const week of ["Pekan 1", "Pekan 2"]) {
     assert.equal(
       transactionPayloadSchema.validate({
         ...transaction,
         unit: "TK",
-        category: "SPP",
+        category: "Tabungan",
         week,
       }).error,
       undefined,
@@ -64,27 +64,36 @@ test("requires a configured week for TK transactions", () => {
     transactionPayloadSchema.validate({
       ...transaction,
       unit: "TK",
-      category: "SPP",
+      category: "Tabungan",
     }).error,
   );
+
+  for (const category of ["SPP", "Pembayaran"]) {
+    const result = transactionPayloadSchema.validate({
+      ...transaction,
+      unit: "TK",
+      category,
+      week: "Pekan 1",
+    });
+    assert.equal(result.error, undefined);
+    assert.equal(result.value.week, undefined);
+  }
+
   assert.ok(
     transactionPayloadSchema.validate({
       ...transaction,
       unit: "TK",
-      category: "SPP",
+      category: "Tabungan",
       week: "Pekan 3",
     }).error,
   );
 });
 
-test("does not require or accept a week for MI transactions", () => {
+test("removes a week from MI transactions", () => {
   assert.equal(transactionPayloadSchema.validate(transaction).error, undefined);
   assert.equal(
-    transactionPayloadSchema.validate({ ...transaction, week: null }).error,
-    undefined,
-  );
-  assert.ok(
     transactionPayloadSchema.validate({ ...transaction, week: "Pekan 1" })
-      .error,
+      .value.week,
+    undefined,
   );
 });

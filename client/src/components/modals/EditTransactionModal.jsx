@@ -72,7 +72,7 @@ function EditTransactionForm({ transaction, onClose, onSave, showToast }) {
       studentName: studentName.trim(),
       studentClass: studentClass.trim(),
       month,
-      week: unit === "TK" ? week : null,
+      week: unit === "TK" && category === "Tabungan" ? week : null,
       amount: Number(amount),
       date,
       note: note.trim(),
@@ -140,7 +140,11 @@ function EditTransactionForm({ transaction, onClose, onSave, showToast }) {
               </label>
               <select
                 value={category}
-                onChange={(e) => setCategory(e.target.value)}
+                onChange={(e) => {
+                  setCategory(e.target.value);
+                  if (e.target.value !== "Tabungan") setWeek("");
+                  else setWeek(WEEKS[0]);
+                }}
                 className="w-full rounded-xl border border-line px-3 py-2.5 text-sm font-medium text-ink-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand"
               >
                 {UNIT_CATEGORIES[unit].map((cat) => (
@@ -207,7 +211,7 @@ function EditTransactionForm({ transaction, onClose, onSave, showToast }) {
               </select>
             </div>
 
-            {unit === "TK" && (
+            {unit === "TK" && category === "Tabungan" && (
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-1.5">
                   Pekan

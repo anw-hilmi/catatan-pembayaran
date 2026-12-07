@@ -31,7 +31,7 @@ export default function HistoryPage({
 
   const filteredDeleted = useMemo(() => {
     const q = search.toLowerCase();
-    return [...deletedTransactions].reverse().filter((t) => {
+    return deletedTransactions.filter((t) => {
       const matchYear = yearFilter === "ALL" || t.academicYear === yearFilter;
       const matchUnit = unitFilter === "ALL" || t.unit === unitFilter;
       const matchQuery =
@@ -46,9 +46,11 @@ export default function HistoryPage({
   }, [deletedTransactions, yearFilter, unitFilter, search]);
 
   const showWeekColumn =
-    unitFilter === "TK" ||
-    (unitFilter === "ALL" &&
-      filteredDeleted.some((transaction) => transaction.unit === "TK"));
+    (unitFilter === "TK" || unitFilter === "ALL") &&
+    filteredDeleted.some(
+      (transaction) =>
+        transaction.unit === "TK" && transaction.category === "Tabungan",
+    );
 
   const hasItems = ownedDeletedCount > 0;
 
@@ -142,7 +144,7 @@ export default function HistoryPage({
               { label: "Tahun Ajaran", value: trx.academicYear || "-" },
               { label: "Kelas", value: trx.studentClass || "-" },
               { label: "Bulan", value: trx.month || "-" },
-              ...(trx.unit === "TK"
+              ...(trx.unit === "TK" && trx.category === "Tabungan"
                 ? [{ label: "Pekan", value: trx.week || "-" }]
                 : []),
               { label: "Keterangan", value: trx.note || "-" },
@@ -208,7 +210,9 @@ export default function HistoryPage({
               <Td className="text-ink-secondary">{trx.month || "-"}</Td>
               {showWeekColumn && (
                 <Td className="text-ink-secondary">
-                  {trx.unit === "TK" ? trx.week || "-" : "-"}
+                  {trx.unit === "TK" && trx.category === "Tabungan"
+                    ? trx.week || "-"
+                    : "-"}
                 </Td>
               )}
               <Td className="font-semibold text-ink-primary">{trx.category}</Td>

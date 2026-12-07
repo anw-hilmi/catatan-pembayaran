@@ -230,7 +230,7 @@ export default function GuruPage({
 
   const filteredTransactions = useMemo(() => {
     const q = search.toLowerCase();
-    return [...miTransactions].reverse().filter((t) => {
+    return miTransactions.filter((t) => {
       const matchCat =
         categoryFilter === "ALL" || t.category === categoryFilter;
       const matchQuery =
