@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Outlet, useOutletContext } from "react-router-dom";
 import { transactionApi } from "../../utils/api";
 import {
@@ -18,6 +18,8 @@ const loadActiveTransactions = () =>
 const loadDeletedTransactions = () =>
   fetchCachedData(DATA_CACHE_KEYS.deletedTransactions, transactionApi.getDeleted);
 
+const TRANSACTION_REFRESH_INTERVAL_MS = 15_000;
+
 export default function DashboardLayout({ currentUser, showToast }) {
   const { setDeletedCount } = useOutletContext();
   const [transactions, setTransactions] = useState(
@@ -31,6 +33,12 @@ export default function DashboardLayout({ currentUser, showToast }) {
       hasCachedData(DATA_CACHE_KEYS.activeTransactions) &&
       hasCachedData(DATA_CACHE_KEYS.deletedTransactions),
   );
+  const transactionDataRef = useRef({
+    active: transactions,
+    deleted: deletedTransactions,
+  });
+  const pollingRef = useRef(false);
+  const pollingErrorNotifiedRef = useRef(false);
   const [deleteModal, setDeleteModal] = useState({
     isOpen: false,
     transaction: null,
@@ -43,7 +51,7 @@ export default function DashboardLayout({ currentUser, showToast }) {
     bulkCount: 0,
   });
 
-  const refreshTransactions = useCallback(async () => {
+  const refreshTransactions = useCallback(async (isBackgroundPoll = false) => {
     try {
       const [activeData, trashData] = await Promise.all([
         transactionApi.getActive(),
@@ -51,14 +59,31 @@ export default function DashboardLayout({ currentUser, showToast }) {
       ]);
       const active = activeData || [];
       const deleted = trashData || [];
+      const previousIds = new Set([
+        ...transactionDataRef.current.active.map((item) => String(item.id)),
+        ...transactionDataRef.current.deleted.map((item) => String(item.id)),
+      ]);
+      const newTransactionCount = active.filter(
+        (item) => !previousIds.has(String(item.id)),
+      ).length;
+      transactionDataRef.current = { active, deleted };
       setCachedData(DATA_CACHE_KEYS.activeTransactions, active);
       setCachedData(DATA_CACHE_KEYS.deletedTransactions, deleted);
       setTransactions(active);
       setDeletedTransactions(deleted);
       setDeletedCount(deleted.length);
+      if (isBackgroundPoll) {
+        pollingErrorNotifiedRef.current = false;
+        if (newTransactionCount > 0) {
+          showToast(`${newTransactionCount} transaksi baru telah diinput.`);
+        }
+      }
       return true;
     } catch (error) {
-      showToast(error.message, "error");
+      if (!isBackgroundPoll || !pollingErrorNotifiedRef.current) {
+        showToast(error.message, "error");
+      }
+      if (isBackgroundPoll) pollingErrorNotifiedRef.current = true;
       return false;
     } finally {
       setIsDataLoaded(true);
@@ -83,6 +108,7 @@ export default function DashboardLayout({ currentUser, showToast }) {
             getCachedData(DATA_CACHE_KEYS.deletedTransactions) ??
             trashData ??
             [];
+          transactionDataRef.current = { active, deleted };
           setTransactions(active);
           setDeletedTransactions(deleted);
           setDeletedCount(deleted.length);
@@ -99,6 +125,42 @@ export default function DashboardLayout({ currentUser, showToast }) {
       isMounted = false;
     };
   }, [setDeletedCount, showToast]);
+
+  useEffect(() => {
+    transactionDataRef.current = {
+      active: transactions,
+      deleted: deletedTransactions,
+    };
+  }, [transactions, deletedTransactions]);
+
+  useEffect(() => {
+    if (!isDataLoaded) return undefined;
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "hidden" || pollingRef.current) return;
+
+      pollingRef.current = true;
+      refreshTransactions(true).finally(() => {
+        pollingRef.current = false;
+      });
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") refreshWhenVisible();
+    };
+
+    const intervalId = window.setInterval(
+      refreshWhenVisible,
+      TRANSACTION_REFRESH_INTERVAL_MS,
+    );
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [isDataLoaded, refreshTransactions]);
 
   const createPayment = async (payload) => {
     try {
