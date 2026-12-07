@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.simkeu_nurnabawiy.twa",
+      "sha256_cert_fingerprints": [
+        "7F:40:87:66:D7:E0:67:15:AC:DF:0A:BF:96:DE:6F:FB:FB:9E:17:18:09:66:87:78:08:A8:08:28:05:33:5F:6C"
+      ]
+    }
+  }
+]
